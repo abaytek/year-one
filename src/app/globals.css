@@ -48,30 +48,30 @@
 
 html.light {
   color-scheme: light;
-  --bg-primary: #f6f6f9;
-  --bg-secondary: #ffffff;
-  --bg-card: #ffffff;
-  --bg-elevated: #eeeef4;
-  --border-subtle: rgba(16, 16, 24, 0.09);
-  --border-strong: rgba(16, 16, 24, 0.18);
-  --text-primary: #101014;
-  --text-secondary: #5c5c6b;
-  --text-tertiary: #7c7c8c;
+  --bg-primary: #d8dae3;
+  --bg-secondary: #dfe1ea;
+  --bg-card: #e5e7ef;
+  --bg-elevated: #cfd2de;
+  --border-subtle: rgba(18, 20, 36, 0.12);
+  --border-strong: rgba(18, 20, 36, 0.22);
+  --text-primary: #181a24;
+  --text-secondary: #434659;
+  --text-tertiary: #5d6175;
   --brand-blue: #1919b6;
-  --brand-indigo: #4748cf;
-  --accent: #7c3aed;
-  --accent-soft: rgba(124, 58, 237, 0.1);
-  --success: #4e7d32;
-  --success-soft: rgba(78, 125, 50, 0.12);
-  --brand-gradient: linear-gradient(135deg, #1919b6 0%, #4748cf 50%, #8b5cf6 100%);
-  --brand-gradient-h: linear-gradient(90deg, #4748cf 0%, #8b5cf6 100%);
-  --brand-text-gradient: linear-gradient(135deg, #101014 0%, #1919b6 55%, #7c3aed 100%);
-  --success-gradient: linear-gradient(90deg, #3e6b24 0%, #629543 100%);
-  --heat-0: #e8e8f0;
-  --heat-1: #d4d3fb;
-  --heat-2: #a5a4f4;
-  --heat-3: #7171e6;
-  --heat-4: #4748cf;
+  --brand-indigo: #3f40bd;
+  --accent: #6b3fd6;
+  --accent-soft: rgba(107, 63, 214, 0.13);
+  --success: #3e6b24;
+  --success-soft: rgba(62, 107, 36, 0.14);
+  --brand-gradient: linear-gradient(135deg, #1919b6 0%, #3f40bd 50%, #6b3fd6 100%);
+  --brand-gradient-h: linear-gradient(90deg, #3f40bd 0%, #6b3fd6 100%);
+  --brand-text-gradient: linear-gradient(135deg, #181a24 0%, #1919b6 55%, #6b3fd6 100%);
+  --success-gradient: linear-gradient(90deg, #345a1e 0%, #4e7d32 100%);
+  --heat-0: #cccfdc;
+  --heat-1: #b4b2ec;
+  --heat-2: #8a88e4;
+  --heat-3: #5b59d1;
+  --heat-4: #3636a8;
 }
 
 :root {
@@ -237,20 +237,20 @@ html.light .surface-sheen {
 }
 
 html.light .journal-paper {
-  background-color: #fbf8f1;
-  color: #201e1a;
-  border: 1px solid rgba(32, 30, 26, 0.14);
+  background-color: #e8e3d6;
+  color: #1e1c18;
+  border: 1px solid rgba(30, 28, 24, 0.18);
   box-shadow:
-    0 20px 50px -26px rgba(32, 30, 26, 0.22),
-    4px 4px 0 -1px #f3eee3,
-    4px 4px 0 rgba(32, 30, 26, 0.08);
+    0 20px 50px -26px rgba(30, 28, 24, 0.25),
+    4px 4px 0 -1px #ddd7c8,
+    4px 4px 0 rgba(30, 28, 24, 0.1);
   background-image:
     linear-gradient(
       90deg,
       transparent 0,
       transparent 28px,
-      rgba(208, 92, 108, 0.32) 28px,
-      rgba(208, 92, 108, 0.32) 29.5px,
+      rgba(190, 78, 94, 0.34) 28px,
+      rgba(190, 78, 94, 0.34) 29.5px,
       transparent 29.5px
     );
 }
@@ -262,8 +262,8 @@ html.light .journal-paper {
         90deg,
         transparent 0,
         transparent 47px,
-        rgba(208, 92, 108, 0.34) 47px,
-        rgba(208, 92, 108, 0.34) 48.5px,
+        rgba(190, 78, 94, 0.36) 47px,
+        rgba(190, 78, 94, 0.36) 48.5px,
         transparent 48.5px
       );
   }
@@ -277,16 +277,16 @@ html.light .journal-paper {
   box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8);
 }
 html.light .journal-reader-paper {
-  background-color: #fcf9f2;
-  color: #1f1d19;
-  border-color: rgba(31, 29, 25, 0.12);
-  box-shadow: 0 20px 50px -28px rgba(31, 29, 25, 0.18);
+  background-color: #eae5d8;
+  color: #1e1c18;
+  border-color: rgba(30, 28, 24, 0.16);
+  box-shadow: 0 20px 50px -28px rgba(30, 28, 24, 0.2);
 }
 .journal-reader-sepia {
-  background-color: #f4ecd8;
-  color: #2e2417;
-  border-color: rgba(46, 36, 23, 0.16);
-  box-shadow: 0 20px 50px -28px rgba(46, 36, 23, 0.22);
+  background-color: #e3d8c0;
+  color: #2a2115;
+  border-color: rgba(42, 33, 21, 0.18);
+  box-shadow: 0 20px 50px -28px rgba(42, 33, 21, 0.24);
 }
 .journal-reader-night {
   background-color: #0e0e13;
@@ -368,13 +368,13 @@ html.light .journal-margin-line {
 }
 
 html.light .lane-header-todo {
-  background: linear-gradient(90deg, rgba(92, 92, 107, 0.1) 0%, rgba(124, 58, 237, 0.03) 100%);
+  background: linear-gradient(90deg, rgba(67, 70, 89, 0.14) 0%, rgba(107, 63, 214, 0.05) 100%);
 }
 html.light .lane-header-progress {
-  background: linear-gradient(90deg, rgba(71, 72, 207, 0.14) 0%, rgba(124, 58, 237, 0.08) 100%);
+  background: linear-gradient(90deg, rgba(63, 64, 189, 0.18) 0%, rgba(107, 63, 214, 0.12) 100%);
 }
 html.light .lane-header-done {
-  background: linear-gradient(90deg, rgba(78, 125, 50, 0.14) 0%, rgba(78, 125, 50, 0.03) 100%);
+  background: linear-gradient(90deg, rgba(62, 107, 36, 0.18) 0%, rgba(62, 107, 36, 0.06) 100%);
 }
 
 .lane-drop-todo {

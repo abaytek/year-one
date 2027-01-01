@@ -28,6 +28,7 @@ import { hasPermission, ROLE_META, type AdminPermission } from "@/lib/admin/rbac
 import type { AdminActor } from "@/lib/admin/server-auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MobileInstallBanner } from "@/components/pwa/pwa-install";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -62,9 +63,29 @@ export function AdminShell({
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [isLight, setIsLight] = React.useState(false);
 
+  React.useEffect(() => {
+    window.queueMicrotask(() => {
+      setIsLight(document.documentElement.classList.contains("light"));
+    });
+  }, []);
+
   const navItems = ADMIN_NAV.filter(
     (item) => !item.permission || hasPermission(actor.role, item.permission)
   );
+
+  // Curated bottom tabs for mobile PWA (filtered by role permissions + "More" drawer trigger)
+  const mobilePriorityHrefs = ["/admin", "/admin/users", "/admin/challenges", "/admin/settings"];
+  const mobilePrimaryItems = mobilePriorityHrefs
+    .map((href) => navItems.find((item) => item.href === href))
+    .filter((item): item is AdminNavItem => Boolean(item));
+  if (mobilePrimaryItems.length < 4) {
+    for (const item of navItems) {
+      if (mobilePrimaryItems.length >= 4) break;
+      if (!mobilePrimaryItems.some((m) => m.href === item.href)) {
+        mobilePrimaryItems.push(item);
+      }
+    }
+  }
 
   const breadcrumbs = React.useMemo(() => {
     const parts = pathname.split("/").filter(Boolean);
@@ -194,7 +215,7 @@ export function AdminShell({
       )}
 
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        <header className="sticky top-0 z-30 h-16 flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 backdrop-blur-md px-4 lg:px-8">
+        <header className="sticky top-0 z-30 min-h-14 sm:h-16 pt-[env(safe-area-inset-top)] flex items-center justify-between gap-2 sm:gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 backdrop-blur-md px-3 sm:px-4 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -236,9 +257,80 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 py-6 lg:px-8 lg:py-8">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-3.5 sm:px-4 py-5 sm:py-6 lg:px-8 lg:py-8 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-8">
           {children}
         </main>
+
+        {/* Dismissible mobile PWA install banner */}
+        <MobileInstallBanner />
+
+        {/* Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Primary admin mobile navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-secondary)]/95 backdrop-blur-lg pb-[env(safe-area-inset-bottom)]"
+        >
+          <div
+            className="grid h-16 px-1"
+            style={{
+              gridTemplateColumns: `repeat(${mobilePrimaryItems.length + 1}, minmax(0, 1fr))`,
+            }}
+          >
+            {mobilePrimaryItems.map((item) => {
+              const Icon = item.icon;
+              const active =
+                item.href === "/admin"
+                  ? pathname === "/admin"
+                  : pathname.startsWith(item.href);
+              const shortLabel =
+                item.href === "/admin" ? "Home" : item.label;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors active:scale-95",
+                    active
+                      ? "text-[var(--text-primary)]"
+                      : "text-[var(--text-tertiary)]"
+                  )}
+                >
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1.5 h-0.5 w-6 rounded-full bg-[linear-gradient(90deg,#4748CF,#8B5CF6)]"
+                    />
+                  )}
+                  <Icon
+                    className={cn(
+                      "h-[19px] w-[19px]",
+                      active ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]"
+                    )}
+                  />
+                  <span className="truncate max-w-full px-0.5">{shortLabel}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="More admin sections"
+              className={cn(
+                "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors active:scale-95 cursor-pointer",
+                mobileOpen
+                  ? "text-[var(--text-primary)]"
+                  : "text-[var(--text-tertiary)]"
+              )}
+            >
+              <Menu
+                className={cn(
+                  "h-[19px] w-[19px]",
+                  mobileOpen ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]"
+                )}
+              />
+              <span>More</span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );
