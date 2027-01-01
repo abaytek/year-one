@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="yo-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1919B6" />
+      <stop offset="55%" stop-color="#4748CF" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+    <linearGradient id="yo-mark" x1="18" y1="48" x2="46" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="1" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#0B0B12" />
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#yo-bg)" stroke-width="1.5" stroke-opacity="0.85" />
+  <!-- Minimal rising '1' & momentum horizon symbol -->
+  <path d="M21 43L31 21L41 43" stroke="url(#yo-mark)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M18 48H46" stroke="url(#yo-bg)" stroke-width="3.5" stroke-linecap="round" />
+  <circle cx="44" cy="20" r="4.5" fill="#629543" />
+</svg>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Confirm your email — Year One</title>
+</head>
+<body style="margin:0;padding:0;background-color:#0B0B10;color:#F5F5F7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">
+    Confirm your email address to activate your Year One workspace.
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0B0B10;padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#14141A;border:1px solid #262630;border-radius:18px;overflow:hidden;">
+          <tr>
+            <td style="height:4px;background-color:#4748CF;background-image:linear-gradient(90deg,#1919B6 0%,#4748CF 50%,#8B5CF6 100%);font-size:0;line-height:0;">&nbsp;</td>
+          </tr>
+          <tr>
+            <td style="padding:26px 32px 18px 32px;border-bottom:1px solid #23232D;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="font-size:13px;font-weight:700;letter-spacing:0.16em;color:#F5F5F7;">
+                    <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background-color:#629543;margin-right:8px;vertical-align:middle;"></span>Year One
+                  </td>
+                  <td align="right" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:0.14em;color:#92929F;text-transform:uppercase;">
+                    EMAIL VERIFICATION
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:30px 32px 28px 32px;">
+              <h1 style="margin:0 0 14px 0;font-size:24px;line-height:1.25;font-weight:600;color:#F5F5F7;letter-spacing:-0.02em;">
+                Confirm your email address
+              </h1>
+              <div style="font-size:14px;line-height:1.68;color:#C6C6D2;">
+                <p style="margin:0 0 14px 0;">Welcome to <strong style="color:#F5F5F7;">Year One</strong>. Confirm that <strong style="color:#F5F5F7;">{{ .Email }}</strong> belongs to you to unlock email reminders, account recovery, and full workspace protection.</p>
+                <p style="margin:0;color:#92929F;font-size:13px;">If you did not create a Year One account, you can safely ignore this message.</p>
+              </div>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 6px 0;">
+                <tr>
+                  <td align="center" bgcolor="#4748CF" style="border-radius:10px;background-color:#4748CF;background-image:linear-gradient(135deg,#1919B6 0%,#4748CF 55%,#8B5CF6 100%);">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:12px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:10px;">
+                      Confirm Email Address
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:18px 32px 24px 32px;background-color:#101016;border-top:1px solid #23232D;font-size:11px;line-height:1.6;color:#7E7E8F;">
+              <p style="margin:0;">This link expires automatically for your security. If the button does not work, copy and paste this URL into your browser:</p>
+              <p style="margin:6px 0 0 0;word-break:break-all;color:#92929F;">{{ .ConfirmationURL }}</p>
+              <p style="margin:10px 0 0 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:#666675;">Year One &middot; Make Every Day Count</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
