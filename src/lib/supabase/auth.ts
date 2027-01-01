@@ -281,6 +281,9 @@ export async function signOutUser(): Promise<void> {
           window.localStorage.removeItem(k);
         }
       }
+      if ("caches" in window) {
+        void window.caches.delete("year-one-nav-v2").catch(() => {});
+      }
     } catch {
       // Ignore storage access errors
     }

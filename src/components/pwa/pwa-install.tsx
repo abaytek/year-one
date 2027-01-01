@@ -73,14 +73,46 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       setIsMobile(detectMobile());
     }, 0);
 
-    // Register service worker for installability & fast static shell caching
+    // Register service worker for installability, immutable chunk caching, and fast PWA launch
+    let swReg: ServiceWorkerRegistration | null = null;
+    let lastUpdateCheck = Date.now();
+
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
-        .register("/sw.js", { scope: "/" })
+        .register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .then((reg) => {
+          swReg = reg;
+          reg.addEventListener("updatefound", () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener("statechange", () => {
+              if (
+                installing.state === "installed" &&
+                navigator.serviceWorker.controller
+              ) {
+                installing.postMessage({ type: "SKIP_WAITING" });
+                toast.info("App updated for faster performance", {
+                  action: {
+                    label: "Refresh",
+                    onClick: () => window.location.reload(),
+                  },
+                });
+              }
+            });
+          });
+        })
         .catch(() => {
           // Silently ignore SW registration errors in private/restricted modes
         });
     }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible" || !swReg) return;
+      if (Date.now() - lastUpdateCheck < 30 * 60 * 1000) return;
+      lastUpdateCheck = Date.now();
+      swReg.update().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     const onBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
@@ -104,6 +136,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       window.clearTimeout(syncId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener("appinstalled", onAppInstalled);
       mql.removeEventListener("change", onDisplayModeChange);

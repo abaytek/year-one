@@ -9,6 +9,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { user, profile, loading, configured } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const [takingLong, setTakingLong] = React.useState(false);
 
   React.useEffect(() => {
     if (loading) return;
@@ -21,7 +22,14 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   }, [loading, configured, user, profile, pathname, router]);
 
-  if (loading || !configured || !user) {
+  React.useEffect(() => {
+    if (!loading || user) return;
+    const timer = window.setTimeout(() => setTakingLong(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [loading, user]);
+
+  // Once a user is known (from instant boot cache or live auth), NEVER unmount the shell
+  if (!configured || !user) {
     return (
       <div className="min-h-screen bg-[var(--bg-primary)] flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-4">
@@ -37,6 +45,20 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
             <Skeleton className="h-20 w-full rounded-2xl" />
             <Skeleton className="h-20 w-full rounded-2xl" />
           </div>
+          {takingLong && loading && (
+            <div className="pt-2 text-center space-y-2">
+              <p className="text-xs text-[var(--text-secondary)]">
+                Connection is taking longer than usual.
+              </p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="text-xs font-medium text-[#a78bfa] hover:underline cursor-pointer"
+              >
+                Tap to retry
+              </button>
+            </div>
+          )}
         </div>
       </div>
     );

@@ -3,6 +3,7 @@ import { requireAdminApi } from "@/lib/admin/server-auth";
 import { hasPermission } from "@/lib/admin/rbac";
 import { logAdminAction } from "@/lib/admin/audit";
 import { normalizeExperienceSettings } from "@/lib/experience/resolver";
+import { invalidateExperienceCache } from "@/lib/experience/server";
 import type { UnifiedExperienceSettings } from "@/lib/experience/types";
 
 function mapToDbColumns(s: Partial<UnifiedExperienceSettings>) {
@@ -175,6 +176,8 @@ export async function PATCH(req: Request) {
   if (error) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
   }
+
+  invalidateExperienceCache();
 
   await logAdminAction({
     actorId: actor.uid,

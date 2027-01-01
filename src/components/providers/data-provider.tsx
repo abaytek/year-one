@@ -81,8 +81,79 @@ interface DataContextValue {
 
 const DataContext = React.createContext<DataContextValue | null>(null);
 
+interface WorkspaceCacheSnapshot {
+  savedAt: number;
+  settings: UserSettings;
+  categories: Category[];
+  goals: Goal[];
+  milestones: Milestone[];
+  activities: Activity[];
+  dailyEntries: DailyEntry[];
+  habits: Habit[];
+  habitLogs: HabitLog[];
+  challengeTemplates: ChallengeTemplate[];
+  challenges: UserChallenge[];
+  challengeLogs: ChallengeDailyLog[];
+  journalEntries: JournalEntry[];
+  templates: ActivityTemplate[];
+  notifications: AppNotification[];
+}
+
+const DATA_TIMEOUT_MS = 10000;
+const MAX_CACHE_BYTES = 2_500_000;
+
+// Prefix `yo_user_` guarantees signOutUser() clears every cached user record on logout.
+function workspaceCacheKey(uid: string, year: number): string {
+  return `yo_user_cache_v1_${uid}_${year}`;
+}
+
+function readWorkspaceCache(uid: string, year: number): WorkspaceCacheSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(workspaceCacheKey(uid, year));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as WorkspaceCacheSnapshot;
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.goals)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeWorkspaceCache(uid: string, year: number, snap: WorkspaceCacheSnapshot): void {
+  if (typeof window === "undefined") return;
+  try {
+    const serialized = JSON.stringify(snap);
+    if (serialized.length > MAX_CACHE_BYTES) return;
+    window.localStorage.setItem(workspaceCacheKey(uid, year), serialized);
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => {
+      reject(new Error(`${label} timed out after ${ms}ms`));
+    }, ms);
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 export function DataProvider({ children }: { children: React.ReactNode }) {
   const { user, initialSettings } = useAuth();
+  const uid = user?.uid ?? null;
   const [settings, setSettings] = React.useState<UserSettings>(
     () => initialSettings ?? createDefaultUserSettings(detectBrowserTimezone())
   );
@@ -115,25 +186,56 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   React.useEffect(() => {
-    if (!user) return;
+    if (!uid) return;
     let cancelled = false;
+    let hydratedFromCache = false;
+
+    const cached = readWorkspaceCache(uid, activeYear);
+    if (cached) {
+      hydratedFromCache = true;
+      window.queueMicrotask(() => {
+        if (cancelled) return;
+        setSettings(cached.settings);
+        applyThemeClass(cached.settings.theme);
+        setCategories(cached.categories);
+        setGoals(cached.goals);
+        setMilestones(cached.milestones);
+        setActivities(cached.activities);
+        setDailyEntries(cached.dailyEntries);
+        setHabits(cached.habits);
+        setHabitLogs(cached.habitLogs);
+        setChallengeTemplates(cached.challengeTemplates ?? []);
+        setChallenges(cached.challenges ?? []);
+        setChallengeLogs(cached.challengeLogs ?? []);
+        setJournalEntries(cached.journalEntries);
+        setTemplates(cached.templates);
+        setNotifications(cached.notifications);
+        setLoadingData(false);
+      });
+    }
+
     (async () => {
       try {
         const [s, cats, g, ms, acts, entries, habs, hLogs, j, tpls, ntfs] =
-          await Promise.all([
-            getUserSettings(user.uid),
-            listCategories(user.uid),
-            listGoals(user.uid),
-            listMilestones(user.uid),
-            listActivities(user.uid, activeYear),
-            listDailyEntries(user.uid, activeYear),
-            listHabits(user.uid),
-            listHabitLogs(user.uid, activeYear),
-            listJournalEntries(user.uid),
-            listTemplates(user.uid),
-            listNotifications(user.uid),
-          ]);
+          await withTimeout(
+            Promise.all([
+              getUserSettings(uid),
+              listCategories(uid),
+              listGoals(uid),
+              listMilestones(uid),
+              listActivities(uid, activeYear),
+              listDailyEntries(uid, activeYear),
+              listHabits(uid),
+              listHabitLogs(uid, activeYear),
+              listJournalEntries(uid),
+              listTemplates(uid),
+              listNotifications(uid),
+            ]),
+            DATA_TIMEOUT_MS,
+            "workspaceLoad"
+          );
         if (cancelled) return;
+        const resolvedSettings = s ?? initialSettings ?? createDefaultUserSettings(detectBrowserTimezone());
         if (s) {
           setSettings(s);
           applyThemeClass(s.theme);
@@ -148,25 +250,56 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setJournalEntries(j);
         setTemplates(tpls);
         setNotifications(ntfs);
+        setLoadingData(false);
+
+        const baseSnap: WorkspaceCacheSnapshot = {
+          savedAt: Date.now(),
+          settings: resolvedSettings,
+          categories: cats,
+          goals: g,
+          milestones: ms,
+          activities: acts,
+          dailyEntries: entries,
+          habits: habs,
+          habitLogs: hLogs,
+          challengeTemplates: cached?.challengeTemplates ?? [],
+          challenges: cached?.challenges ?? [],
+          challengeLogs: cached?.challengeLogs ?? [],
+          journalEntries: j,
+          templates: tpls,
+          notifications: ntfs,
+        };
+        writeWorkspaceCache(uid, activeYear, baseSnap);
 
         // Load challenges non-blockingly so core workspace renders fast even on fresh rule deploys
         Promise.all([
-          listCustomChallengeTemplates(user.uid),
-          listUserChallenges(user.uid),
-          listChallengeLogs(user.uid),
+          listCustomChallengeTemplates(uid),
+          listUserChallenges(uid),
+          listChallengeLogs(uid),
         ])
           .then(([cTpls, chgs, cLogs]) => {
             if (cancelled) return;
             setChallengeTemplates(cTpls);
             setChallenges(chgs);
             setChallengeLogs(cLogs);
+            writeWorkspaceCache(uid, activeYear, {
+              ...baseSnap,
+              savedAt: Date.now(),
+              challengeTemplates: cTpls,
+              challenges: chgs,
+              challengeLogs: cLogs,
+            });
           })
           .catch((err) => {
             console.warn("Challenges load skipped:", err);
           });
       } catch (err) {
-        console.error("Workspace load failed:", err);
-        if (!cancelled) toast.error("Could not load some workspace records.");
+        if (!hydratedFromCache) {
+          console.error("Workspace load failed:", err);
+          if (!cancelled) toast.error("Could not load some workspace records.");
+        } else {
+          console.warn("Background workspace refresh deferred:", err);
+        }
       } finally {
         if (!cancelled) setLoadingData(false);
       }
@@ -174,26 +307,32 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user, activeYear]);
+    // Depend on stable `uid` string (not `user` object ref) so TOKEN_REFRESHED never refetches all 14 queries
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, activeYear]);
 
   const refreshAll = React.useCallback(async () => {
-    if (!user) return;
+    if (!uid) return;
     setLoadingData(true);
     try {
       const [s, cats, g, ms, acts, entries, habs, hLogs, j, tpls, ntfs] =
-        await Promise.all([
-          getUserSettings(user.uid),
-          listCategories(user.uid),
-          listGoals(user.uid),
-          listMilestones(user.uid),
-          listActivities(user.uid, activeYear),
-          listDailyEntries(user.uid, activeYear),
-          listHabits(user.uid),
-          listHabitLogs(user.uid, activeYear),
-          listJournalEntries(user.uid),
-          listTemplates(user.uid),
-          listNotifications(user.uid),
-        ]);
+        await withTimeout(
+          Promise.all([
+            getUserSettings(uid),
+            listCategories(uid),
+            listGoals(uid),
+            listMilestones(uid),
+            listActivities(uid, activeYear),
+            listDailyEntries(uid, activeYear),
+            listHabits(uid),
+            listHabitLogs(uid, activeYear),
+            listJournalEntries(uid),
+            listTemplates(uid),
+            listNotifications(uid),
+          ]),
+          DATA_TIMEOUT_MS,
+          "refreshAll"
+        );
       if (s) {
         setSettings(s);
         applyThemeClass(s.theme);
@@ -211,7 +350,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoadingData(false);
     }
-  }, [user, activeYear]);
+  }, [uid, activeYear]);
 
   const refreshGoals = React.useCallback(async () => {
     if (!user) return;

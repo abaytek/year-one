@@ -84,11 +84,13 @@ export async function ensureUserWorkspace(
   photoURL?: string,
   emailVerified?: boolean
 ): Promise<{ profile: UserProfile; settings: UserSettings }> {
-  let step = "read-profile";
+  let step = "read-workspace";
   try {
-    const existingProfile = await getUserProfile(uid);
-    step = "read-settings";
-    const existingSettings = await getUserSettings(uid);
+    // Run profile and settings reads in parallel (halves cold-boot latency)
+    const [existingProfile, existingSettings] = await Promise.all([
+      getUserProfile(uid),
+      getUserSettings(uid),
+    ]);
     const now = new Date().toISOString();
 
     const safePhoto = photoURL || existingProfile?.photoURL || undefined;
@@ -106,20 +108,48 @@ export async function ensureUserWorkspace(
 
     step = "upsert-profile";
     if (existingProfile) {
+      const profileChanged =
+        existingProfile.email !== profile.email ||
+        existingProfile.displayName !== profile.displayName ||
+        (existingProfile.photoURL ?? "") !== (profile.photoURL ?? "") ||
+        existingProfile.emailVerified !== profile.emailVerified;
+
       const supabase = requireSupabase();
-      const { error: updErr } = await supabase
-        .from("profiles")
-        .update({
-          email: profile.email,
-          display_name: profile.displayName,
-          photo_url: profile.photoURL ?? null,
-          onboarding_completed: profile.onboardingCompleted,
-          email_verified: profile.emailVerified,
-          last_login_at: profile.lastLoginAt,
-          updated_at: profile.updatedAt,
-        })
-        .eq("uid", uid);
-      if (updErr) throw updErr;
+      if (profileChanged) {
+        const { error: updErr } = await supabase
+          .from("profiles")
+          .update({
+            email: profile.email,
+            display_name: profile.displayName,
+            photo_url: profile.photoURL ?? null,
+            onboarding_completed: profile.onboardingCompleted,
+            email_verified: profile.emailVerified,
+            last_login_at: profile.lastLoginAt,
+            updated_at: profile.updatedAt,
+          })
+          .eq("uid", uid);
+        if (updErr) throw updErr;
+      } else {
+        // Non-blocking last_login_at ping throttled to once per 10 minutes per tab session
+        const pingKey = `yo_login_ping_${uid}`;
+        let shouldPing = true;
+        if (typeof window !== "undefined") {
+          try {
+            const last = Number(window.sessionStorage.getItem(pingKey) || 0);
+            if (Date.now() - last < 10 * 60 * 1000) shouldPing = false;
+            else window.sessionStorage.setItem(pingKey, String(Date.now()));
+          } catch {
+            // Ignore storage errors
+          }
+        }
+        if (shouldPing) {
+          void supabase
+            .from("profiles")
+            .update({ last_login_at: profile.lastLoginAt })
+            .eq("uid", uid)
+            .then(() => undefined, () => undefined);
+        }
+      }
     } else {
       await upsertUserProfile(profile);
     }
