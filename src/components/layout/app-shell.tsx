@@ -53,6 +53,19 @@ import {
 import { DatePicker } from "@/components/ui/date-picker";
 import { toast } from "sonner";
 
+const PAGE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: "/dashboard", title: "Overview" },
+  { prefix: "/goals", title: "My Goals" },
+  { prefix: "/tracker", title: "Daily Tracker" },
+  { prefix: "/habits", title: "Habits" },
+  { prefix: "/calendar", title: "Calendar" },
+  { prefix: "/journal", title: "Journal" },
+  { prefix: "/analytics", title: "Analytics" },
+  { prefix: "/achievements", title: "Achievements" },
+  { prefix: "/activity", title: "Activity" },
+  { prefix: "/settings", title: "Settings" },
+];
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const {
@@ -68,6 +81,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   } = useData();
   const router = useRouter();
   const pathname = usePathname();
+  const mobileTitle =
+    PAGE_TITLES.find((entry) => pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`))
+      ?.title ?? "Year One";
 
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -138,6 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onToggleCollapse={() => setCollapsed((c) => !c)}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
+        onOpenSearch={() => setSearchOpen(true)}
       />
 
       <div
@@ -152,34 +169,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-hidden="true"
         />
 
-        {/* Header */}
-        <header className="sticky top-0 z-30 flex min-h-14 sm:h-16 pt-[env(safe-area-inset-top)] items-center justify-between gap-2 sm:gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/90 backdrop-blur-md px-3 sm:px-4 lg:px-8">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
+        {/* Header — clean native-app bar on mobile, full toolbar on desktop */}
+        <header className="sticky top-0 z-30 flex min-h-14 sm:h-16 pt-[env(safe-area-inset-top)] items-center justify-between gap-2 sm:gap-3 border-b border-[var(--border-subtle)] bg-[var(--bg-primary)]/92 backdrop-blur-md px-3 sm:px-4 lg:px-8">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
             <button
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-2 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] lg:hidden cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] lg:hidden cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
 
+            {/* Mobile native-style page title */}
+            <span className="sm:hidden text-[17px] font-semibold tracking-tight text-[var(--text-primary)] truncate">
+              {mobileTitle}
+            </span>
+
+            {/* Desktop / tablet search bar */}
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
-              className="flex h-9 w-full max-w-xs items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 text-xs text-[var(--text-tertiary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              className="hidden sm:flex h-9 w-full max-w-xs items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-3 text-xs text-[var(--text-tertiary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
             >
               <Search className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">Search goals, activities, habits...</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => void toggleTheme()}
               title="Toggle theme"
               aria-label="Toggle color theme"
+              className="hidden sm:inline-flex"
             >
               {settings.theme === "light" ? (
                 <Moon className="h-4 w-4" />
@@ -194,12 +218,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  className="relative"
+                  className="relative h-9 w-9 sm:h-8 sm:w-8 rounded-xl sm:rounded-lg"
                   aria-label="Notifications"
                 >
-                  <Bell className="h-4 w-4" />
+                  <Bell className="h-[18px] w-[18px] sm:h-4 sm:w-4" />
                   {unreadCount > 0 && (
-                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#8B5CF6] ring-2 ring-[var(--bg-primary)]" />
+                    <span className="absolute right-2 top-2 sm:right-1.5 sm:top-1.5 h-2 w-2 rounded-full bg-[#8B5CF6] ring-2 ring-[var(--bg-primary)]" />
                   )}
                 </Button>
               </DropdownMenuTrigger>
@@ -267,14 +291,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 setQaDate(todayKey);
                 setQuickAddOpen(true);
               }}
-              className="sm:hidden"
+              className="sm:hidden h-9 w-9 rounded-xl"
               aria-label="Quick add"
             >
               <Plus className="h-4 w-4" />
             </Button>
 
             {/* User icon with full account menu on top navbar */}
-            <div className="pl-1">
+            <div className="pl-0.5 sm:pl-1">
               <UserMenu variant="avatar" />
             </div>
           </div>
@@ -310,7 +334,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors active:scale-95",
+                    "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors active:scale-95",
                     active
                       ? "text-[var(--text-primary)]"
                       : "text-[var(--text-tertiary)]"
@@ -324,8 +348,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                   <Icon
                     className={cn(
-                      "h-[19px] w-[19px]",
-                      active ? "text-[#a78bfa]" : "text-[var(--text-tertiary)]"
+                      "h-5 w-5",
+                      active ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]"
                     )}
                   />
                   <span>{item.label}</span>

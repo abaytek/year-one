@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ShieldCheck,
+  Search,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/logo";
@@ -47,6 +48,7 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  onOpenSearch?: () => void;
 }
 
 export function Sidebar({
@@ -54,6 +56,7 @@ export function Sidebar({
   onToggleCollapse,
   mobileOpen,
   onCloseMobile,
+  onOpenSearch,
 }: SidebarProps) {
   const pathname = usePathname();
   const [adminRole, setAdminRole] = React.useState<AppRole | null>(null);
@@ -77,11 +80,11 @@ export function Sidebar({
   }, []);
 
   const body = (
-    <div className="flex h-full flex-col bg-[var(--bg-secondary)] border-r border-[var(--border-subtle)]">
+    <div className="flex h-full flex-col bg-[var(--bg-secondary)] border-r border-[var(--border-subtle)] pt-[env(safe-area-inset-top)] lg:pt-0 pb-[env(safe-area-inset-bottom)] lg:pb-0">
       {/* Brand */}
       <div
         className={cn(
-          "flex h-16 items-center border-b border-[var(--border-subtle)] px-4",
+          "flex h-14 sm:h-16 items-center border-b border-[var(--border-subtle)] px-4",
           collapsed ? "justify-center px-2" : "justify-between"
         )}
       >
@@ -92,13 +95,30 @@ export function Sidebar({
         {mobileOpen && (
           <button
             onClick={onCloseMobile}
-            className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] lg:hidden cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] lg:hidden cursor-pointer"
             aria-label="Close navigation"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         )}
       </div>
+
+      {/* Mobile Search inside drawer (keeps top mobile navbar clean & aligned) */}
+      {onOpenSearch && (
+        <div className="lg:hidden px-3 pt-3">
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile();
+              onOpenSearch();
+            }}
+            className="flex h-11 w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-primary)]/55 px-3.5 text-sm text-[var(--text-secondary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+          >
+            <Search className="h-4 w-4 shrink-0 text-[var(--text-tertiary)]" />
+            <span className="truncate">Search workspace...</span>
+          </button>
+        </div>
+      )}
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
@@ -114,7 +134,7 @@ export function Sidebar({
               href={item.href}
               onClick={onCloseMobile}
               className={cn(
-                "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all duration-150",
+                "group flex items-center gap-3 rounded-xl px-3.5 lg:px-3 py-3 lg:py-2.5 text-[15px] lg:text-[13px] font-medium transition-all duration-150",
                 active
                   ? "text-[var(--text-primary)] bg-[linear-gradient(135deg,rgba(25,25,182,0.28)_0%,rgba(71,72,207,0.2)_55%,rgba(139,92,246,0.18)_100%)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/65 hover:text-[var(--text-primary)]",
@@ -123,9 +143,9 @@ export function Sidebar({
             >
               <Icon
                 className={cn(
-                  "h-4 w-4 shrink-0 transition-colors",
+                  "h-5 w-5 lg:h-4 lg:w-4 shrink-0 transition-colors",
                   active
-                    ? "text-[#a78bfa]"
+                    ? "text-[var(--accent)]"
                     : "text-[var(--text-tertiary)] group-hover:text-[var(--text-primary)]"
                 )}
               />

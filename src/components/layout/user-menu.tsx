@@ -137,10 +137,10 @@ export function UserMenu({
         className="w-60"
       >
         <DropdownMenuLabel className="space-y-0.5">
-          <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+          <p className="text-sm sm:text-xs font-semibold text-[var(--text-primary)] truncate">
             {profile?.displayName || "User"}
           </p>
-          <p className="text-[11px] text-[var(--text-tertiary)] truncate font-normal">
+          <p className="text-xs sm:text-[11px] text-[var(--text-tertiary)] truncate font-normal">
             {user?.email}
           </p>
         </DropdownMenuLabel>

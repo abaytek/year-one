@@ -121,8 +121,8 @@ export function AdminShell({
   const roleMeta = ROLE_META[actor.role];
 
   const sidebarBody = (
-    <div className="flex h-full flex-col bg-[var(--bg-secondary)] border-r border-[var(--border-subtle)]">
-      <div className="flex h-16 items-center justify-between px-4 border-b border-[var(--border-subtle)]">
+    <div className="flex h-full flex-col bg-[var(--bg-secondary)] border-r border-[var(--border-subtle)] pt-[env(safe-area-inset-top)] lg:pt-0 pb-[env(safe-area-inset-bottom)] lg:pb-0">
+      <div className="flex h-14 sm:h-16 items-center justify-between px-4 border-b border-[var(--border-subtle)]">
         <Link href="/admin" className="flex items-center gap-2" onClick={() => setMobileOpen(false)}>
           <BrandLogo size="sm" />
           <Badge variant="outline" className="text-[9px] px-1.5 py-0 border-amber-400/40 text-amber-300 bg-amber-500/10">
@@ -133,10 +133,10 @@ export function AdminShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
+            className="lg:hidden flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] cursor-pointer"
             aria-label="Close admin menu"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         )}
       </div>
@@ -154,13 +154,13 @@ export function AdminShell({
               href={item.href}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
+                "flex items-center gap-3 rounded-xl px-3.5 lg:px-3 py-3 lg:py-2.5 text-[15px] lg:text-[13px] font-medium transition-colors",
                 active
                   ? "text-[var(--text-primary)] bg-[linear-gradient(135deg,rgba(25,25,182,0.28)_0%,rgba(71,72,207,0.2)_55%,rgba(139,92,246,0.18)_100%)]"
                   : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]/65 hover:text-[var(--text-primary)]"
               )}
             >
-              <Icon className={cn("h-4 w-4 shrink-0", active ? "text-[#a78bfa]" : "text-[var(--text-tertiary)]")} />
+              <Icon className={cn("h-5 w-5 lg:h-4 lg:w-4 shrink-0", active ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]")} />
               <span className="truncate">{item.label}</span>
             </Link>
           );
@@ -288,7 +288,7 @@ export function AdminShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors active:scale-95",
+                    "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors active:scale-95",
                     active
                       ? "text-[var(--text-primary)]"
                       : "text-[var(--text-tertiary)]"
@@ -302,7 +302,7 @@ export function AdminShell({
                   )}
                   <Icon
                     className={cn(
-                      "h-[19px] w-[19px]",
+                      "h-5 w-5",
                       active ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]"
                     )}
                   />
@@ -315,7 +315,7 @@ export function AdminShell({
               onClick={() => setMobileOpen(true)}
               aria-label="More admin sections"
               className={cn(
-                "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors active:scale-95 cursor-pointer",
+                "relative flex flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium transition-colors active:scale-95 cursor-pointer",
                 mobileOpen
                   ? "text-[var(--text-primary)]"
                   : "text-[var(--text-tertiary)]"
@@ -323,7 +323,7 @@ export function AdminShell({
             >
               <Menu
                 className={cn(
-                  "h-[19px] w-[19px]",
+                  "h-5 w-5",
                   mobileOpen ? "text-[var(--accent)]" : "text-[var(--text-tertiary)]"
                 )}
               />

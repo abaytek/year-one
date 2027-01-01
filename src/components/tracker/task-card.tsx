@@ -123,10 +123,10 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
             aria-label={`Drag "${task.title}"`}
             className={cn(
               "shrink-0 touch-none select-none flex items-center justify-center rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] cursor-grab active:cursor-grabbing transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
-              isList ? "h-6 w-5" : "h-6 w-5 mt-0.5 -ml-1"
+              isList ? "h-8 w-6 sm:h-6 sm:w-5" : "h-8 w-6 sm:h-6 sm:w-5 mt-0.5 -ml-1"
             )}
           >
-            <GripVertical className="h-3.5 w-3.5" />
+            <GripVertical className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>
 
           {/* Selection checkbox */}
@@ -141,7 +141,7 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
                 onToggleSelect(task.id);
               }}
               className={cn(
-                "shrink-0 flex h-4 w-4 items-center justify-center rounded border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+                "shrink-0 flex h-5 w-5 sm:h-4 sm:w-4 items-center justify-center rounded border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
                 isList ? "" : "mt-1",
                 isSelected
                   ? "border-[var(--accent)] bg-[var(--accent)] text-white opacity-100"
@@ -150,7 +150,7 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
                     : "border-[var(--border-strong)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 hover:border-[var(--accent)]"
               )}
             >
-              {isSelected && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+              {isSelected && <Check className="h-3 w-3 sm:h-2.5 sm:w-2.5 stroke-[3]" />}
             </button>
           )}
 
@@ -169,10 +169,10 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
                 className={cn(
                   "text-left font-medium leading-snug transition-colors hover:text-[var(--accent)] cursor-pointer focus-visible:outline-none focus-visible:underline",
                   isList
-                    ? "text-xs truncate block max-w-full"
+                    ? "text-sm sm:text-xs truncate block max-w-full"
                     : isCompact
-                      ? "text-xs truncate block w-full"
-                      : "text-[13px] line-clamp-2",
+                      ? "text-sm sm:text-xs truncate block w-full"
+                      : "text-[15px] sm:text-[13px] line-clamp-2",
                   isCompleted
                     ? "line-through text-[var(--text-tertiary)]"
                     : "text-[var(--text-primary)]"
@@ -182,7 +182,7 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
               </button>
 
               {!isList && !isCompact && task.description && (
-                <p className="text-[11px] text-[var(--text-tertiary)] line-clamp-1">
+                <p className="text-xs sm:text-[11px] text-[var(--text-tertiary)] line-clamp-1">
                   {task.description}
                 </p>
               )}
@@ -191,7 +191,7 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
             {/* Metadata row */}
             <div
               className={cn(
-                "flex items-center gap-1.5 text-[10px] text-[var(--text-tertiary)]",
+                "flex items-center gap-1.5 text-[11px] sm:text-[10px] text-[var(--text-tertiary)]",
                 isList ? "shrink-0 flex-nowrap" : "flex-wrap"
               )}
             >
@@ -203,36 +203,36 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
               />
 
               {task.scheduledTime && (
-                <span className="inline-flex items-center gap-0.5 font-mono tabular-nums whitespace-nowrap">
-                  <Clock className="h-2.5 w-2.5" />
+                <span className="inline-flex items-center gap-1 sm:gap-0.5 font-mono tabular-nums whitespace-nowrap">
+                  <Clock className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
                   {formatTimeDisplay(task.scheduledTime, timeFormat)}
                 </span>
               )}
 
               {!isList && !isCompact && task.durationMinutes ? (
-                <span className="inline-flex items-center gap-0.5 font-mono tabular-nums whitespace-nowrap">
-                  <Timer className="h-2.5 w-2.5" />
+                <span className="inline-flex items-center gap-1 sm:gap-0.5 font-mono tabular-nums whitespace-nowrap">
+                  <Timer className="h-3 w-3 sm:h-2.5 sm:w-2.5" />
                   {task.durationMinutes}m
                 </span>
               ) : null}
 
               {task.repeat !== "none" && (
                 <span title={`Repeats ${task.repeat}`}>
-                  <Repeat className="h-2.5 w-2.5 text-[var(--accent)]/80" />
+                  <Repeat className="h-3 w-3 sm:h-2.5 sm:w-2.5 text-[var(--accent)]/80" />
                 </span>
               )}
 
               {goal && !isList && (
                 <Badge
                   variant="accent"
-                  className="text-[9px] px-1.5 py-0 max-w-[120px] truncate"
+                  className="text-[11px] sm:text-[10px] px-2 sm:px-1.5 py-0.5 sm:py-0 max-w-[140px] truncate"
                 >
                   {goal.name}
                 </Badge>
               )}
 
               {category && !isCompact && !isList && (
-                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-1.5 py-0 text-[9px] text-[var(--text-secondary)] max-w-[100px] truncate">
+                <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/60 px-2 sm:px-1.5 py-0.5 sm:py-0 text-[11px] sm:text-[10px] text-[var(--text-secondary)] max-w-[120px] truncate">
                   <span
                     className="h-1.5 w-1.5 rounded-full shrink-0"
                     style={{ backgroundColor: category.color }}

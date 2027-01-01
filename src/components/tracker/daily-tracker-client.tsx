@@ -862,7 +862,7 @@ export function DailyTrackerClient() {
                 <Repeat className="h-3 w-3 text-[var(--accent)]/80" />
               )}
             </div>
-            <div className="flex items-center gap-2 mt-0.5 flex-wrap text-[10px] text-[var(--text-tertiary)]">
+            <div className="flex items-center gap-2 mt-1 sm:mt-0.5 flex-wrap text-xs sm:text-[11px] text-[var(--text-tertiary)]">
               {a.scheduledTime && (
                 <span className="inline-flex items-center gap-1 font-mono tabular-nums">
                   <Clock className="h-2.5 w-2.5" />
@@ -870,7 +870,7 @@ export function DailyTrackerClient() {
                 </span>
               )}
               {goal && (
-                <Badge variant="accent" className="text-[10px] py-0 max-w-[140px] truncate">
+                <Badge variant="accent" className="text-[11px] sm:text-[10px] py-0 max-w-[140px] truncate">
                   {goal.name}
                 </Badge>
               )}

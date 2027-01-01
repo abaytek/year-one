@@ -159,7 +159,7 @@ export default function CalendarPage() {
             </div>
           </CardHeader>
           <CardContent className="px-2.5 sm:px-6 pb-3 sm:pb-6">
-            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 mb-1.5 sm:mb-2 text-center text-[10px] sm:text-[11px] font-medium text-[var(--text-tertiary)]">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5 mb-1.5 sm:mb-2 text-center text-[11px] font-medium text-[var(--text-tertiary)]">
               {weekdayLabels.map((lbl) => (
                 <div key={lbl}>
                   <span className="sm:hidden">{lbl.slice(0, 1)}</span>

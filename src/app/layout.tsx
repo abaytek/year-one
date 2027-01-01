@@ -24,7 +24,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#040404" },
-    { media: "(prefers-color-scheme: light)", color: "#F6F6F9" },
+    { media: "(prefers-color-scheme: light)", color: "#D8DAE3" },
   ],
 };
 
@@ -90,7 +90,7 @@ export default function RootLayout({
                       background: "var(--bg-card)",
                       border: "1px solid var(--border-subtle)",
                       color: "var(--text-primary)",
-                      fontSize: "13px",
+                      fontSize: "14px",
                       borderRadius: "12px",
                     },
                   }}

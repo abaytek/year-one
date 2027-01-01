@@ -39,10 +39,10 @@ export const DateInputTrigger = React.forwardRef<HTMLButtonElement, DateInputTri
   ) => {
     const heightClass =
       size === "sm"
-        ? "h-9 px-2.5 text-xs rounded-[10px]"
+        ? "h-10 sm:h-9 px-3 sm:px-2.5 text-[13px] sm:text-xs rounded-[10px]"
         : size === "lg"
-          ? "h-12 px-4 text-sm rounded-[12px]"
-          : "h-11 px-3.5 text-sm rounded-[12px]";
+          ? "h-12 px-4 text-base sm:text-sm rounded-[12px]"
+          : "h-11 px-3.5 text-base sm:text-sm rounded-[12px]";
 
     return (
       <button
