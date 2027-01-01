@@ -888,7 +888,7 @@ export function DailyTrackerClient() {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 pl-9 sm:pl-0 shrink-0">
+        <div className="flex items-center gap-2 pl-9 sm:pl-0 w-full sm:w-auto shrink-0">
           <Badge variant={PRIORITY_META[a.priority].badge} className="hidden md:inline-flex">
             {PRIORITY_META[a.priority].label}
           </Badge>
@@ -896,7 +896,7 @@ export function DailyTrackerClient() {
             value={a.status}
             onValueChange={(val) => handleStatusChange(a, val as ActivityStatus)}
           >
-            <SelectTrigger className="h-7 w-[112px] text-[11px] px-2">
+            <SelectTrigger className="h-9 sm:h-8 flex-1 sm:flex-none sm:w-[126px] text-xs sm:text-[11px] px-2.5">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -910,19 +910,22 @@ export function DailyTrackerClient() {
           <Button
             variant="ghost"
             size="icon-sm"
+            className="h-9 w-9 sm:h-8 sm:w-8 shrink-0"
             onClick={() => openEdit(a)}
             title="Edit / Reschedule"
+            aria-label={`Edit or reschedule "${a.title}"`}
           >
-            <Pencil className="h-3.5 w-3.5" />
+            <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </Button>
           <Button
             variant="ghost"
             size="icon-sm"
-            className="text-red-400/70 hover:text-red-400"
+            className="h-9 w-9 sm:h-8 sm:w-8 shrink-0 text-red-400/70 hover:text-red-400"
             onClick={() => handleDelete(a)}
             title="Delete"
+            aria-label={`Delete "${a.title}"`}
           >
-            <Trash2 className="h-3.5 w-3.5" />
+            <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </Button>
         </div>
       </div>
@@ -1384,7 +1387,7 @@ export function DailyTrackerClient() {
               <Label htmlFor="ad">Description</Label>
               <Textarea id="ad" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Goal</Label>
                 <Select value={goalId} onValueChange={setGoalId}>
@@ -1471,7 +1474,7 @@ export function DailyTrackerClient() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Priority</Label>
                 <Select value={priority} onValueChange={(v) => setPriority(v as PriorityLevel)}>
@@ -1496,7 +1499,7 @@ export function DailyTrackerClient() {
                 </Select>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Status</Label>
                 <Select value={status} onValueChange={(v) => setStatus(v as ActivityStatus)}>

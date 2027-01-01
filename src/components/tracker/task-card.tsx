@@ -260,13 +260,13 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
                   title={isCompleted ? "Reopen task" : "Mark completed"}
                   aria-label={isCompleted ? `Reopen "${task.title}"` : `Complete "${task.title}"`}
                   className={cn(
-                    "flex h-6 w-6 items-center justify-center rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
+                    "flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-lg sm:rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]",
                     isCompleted
                       ? "text-[var(--success)] bg-[var(--success-soft)] hover:bg-[var(--success-soft)]/80"
                       : "text-[var(--text-tertiary)] sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 hover:text-[var(--success)] hover:bg-[var(--success-soft)]"
                   )}
                 >
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 </button>
               )}
 
@@ -291,18 +291,18 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
                     type="button"
                     onClick={(e) => e.stopPropagation()}
                     aria-label={`More actions for "${task.title}"`}
-                    className="flex h-6 w-6 items-center justify-center rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                    className="flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-lg sm:rounded-md text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                   >
-                    <MoreHorizontal className="h-3.5 w-3.5" />
+                    <MoreHorizontal className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuContent align="end" className="w-56 sm:w-48">
                   <DropdownMenuItem onClick={() => onEdit?.(task)}>
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
                     Edit / Reschedule
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] py-1">
+                  <DropdownMenuLabel className="text-[11px] sm:text-[10px] uppercase tracking-wider text-[var(--text-tertiary)] py-1.5 sm:py-1">
                     Move to
                   </DropdownMenuLabel>
                   {MOVE_OPTIONS.filter((opt) => opt.status !== task.status).map((opt) => {
@@ -312,7 +312,7 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
                         key={opt.status}
                         onClick={() => onStatusChange?.(task, opt.status)}
                       >
-                        <Icon className="h-3.5 w-3.5" />
+                        <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
                         {opt.label}
                       </DropdownMenuItem>
                     );
@@ -322,7 +322,7 @@ export const TaskCardContent = React.forwardRef<HTMLDivElement, TaskCardSharedPr
                     className="text-red-400 focus:text-red-400 focus:bg-red-500/10"
                     onClick={() => onDelete?.(task)}
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>

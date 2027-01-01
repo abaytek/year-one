@@ -321,16 +321,18 @@ export default function CalendarPage() {
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 text-[11px] text-[var(--text-tertiary)] w-full sm:w-auto">
-                        <span className="shrink-0">Move to:</span>
-                        <div className="w-full sm:w-[190px]">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5 text-xs text-[var(--text-secondary)] w-full sm:w-auto pt-1 sm:pt-0">
+                        <span className="shrink-0 text-[11px] sm:text-xs font-medium text-[var(--text-secondary)]">
+                          Move to:
+                        </span>
+                        <div className="w-full sm:w-[210px] min-w-0">
                           <DatePicker
                             value={a.date}
                             onChange={(nextDate) => nextDate && void handleReschedule(a.id, nextDate)}
                             todayKey={todayKey}
                             dateFormat={settings.dateFormat}
                             weekStartDay={settings.weekStartDay}
-                            size="sm"
+                            size="md"
                             align="end"
                             label={`Reschedule ${a.title}`}
                           />
