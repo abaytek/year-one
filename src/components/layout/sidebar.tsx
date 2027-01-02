@@ -32,13 +32,13 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "My Goals", href: "/goals", icon: Target },
   { label: "Daily Tracker", href: "/tracker", icon: CheckSquare },
   { label: "Habits", href: "/habits", icon: Repeat },
   { label: "Calendar", href: "/calendar", icon: CalendarDays },
   { label: "Journal", href: "/journal", icon: BookOpen },
-  { label: "Analytics", href: "/analytics", icon: BarChart3 },
+  { label: "Your Progress", href: "/analytics", icon: BarChart3 },
   { label: "Achievements", href: "/achievements", icon: Trophy },
   { label: "Settings", href: "/settings", icon: Settings },
 ];

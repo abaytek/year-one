@@ -21,6 +21,7 @@ import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DateRangePicker, type DateRangeValue } from "@/components/ui/date-range-picker";
+import { WeeklyReviewCard } from "@/components/dashboard/weekly-review-card";
 import { addDaysToKey, parseDateKey } from "@/lib/utils";
 import {
   Select,
@@ -142,10 +143,10 @@ export default function AnalyticsPage() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2.5">
             <BarChart3 className="h-6 w-6 text-[#8B5CF6]" />
-            <span className="text-gradient">Analytics</span>
+            <span className="text-gradient">Your Progress</span>
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Real metrics derived exclusively from your stored goals, activities, habits, and milestones.
+            See how your goals, habits, and daily tasks are adding up over time.
           </p>
         </div>
 
@@ -206,7 +207,7 @@ export default function AnalyticsPage() {
           >
             <SelectTrigger className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All types</SelectItem>
+              <SelectItem value="all">All labels</SelectItem>
               {settings.customActivityTypes.map((t) => (
                 <SelectItem key={t} value={t}>{t}</SelectItem>
               ))}
@@ -336,6 +337,7 @@ export default function AnalyticsPage() {
               </CardContent>
             </Card>
           )}
+          <WeeklyReviewCard />
         </>
       )}
     </motion.div>

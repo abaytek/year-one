@@ -88,9 +88,9 @@ export default function SignupPage() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <Card>
             <CardHeader className="space-y-1.5">
-              <CardTitle className="text-lg">Create your workspace</CardTitle>
+              <CardTitle className="text-lg">Create your free account</CardTitle>
               <CardDescription>
-                Start tracking your goals, daily execution, and habits in minutes.
+                Start tracking your goals, habits, and daily progress in minutes.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

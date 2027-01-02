@@ -44,7 +44,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -65,7 +64,21 @@ import {
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
+import {
+  ColorSelector,
+  FormDisclosure,
+  FormField,
+  FrequencySelector,
+  InlineExampleChips,
+} from "@/components/ui/form-kit";
 import { toast } from "sonner";
+
+const HABIT_EXAMPLES = [
+  "Read for 20 minutes",
+  "Morning walk",
+  "Drink water",
+  "Study 30 minutes",
+];
 
 export default function HabitsPage() {
   const { user } = useAuth();
@@ -105,6 +118,8 @@ export default function HabitsPage() {
   const [reminderTime, setReminderTime] = React.useState("");
   const [startDate, setStartDate] = React.useState(todayKey);
   const [endDate, setEndDate] = React.useState("");
+  const [habitError, setHabitError] = React.useState("");
+  const [savingHabit, setSavingHabit] = React.useState(false);
 
   const visibleHabits = React.useMemo(
     () => habits.filter((h) => (showArchived ? h.archived : !h.archived)),
@@ -132,6 +147,7 @@ export default function HabitsPage() {
     setReminderTime("");
     setStartDate(todayKey);
     setEndDate("");
+    setHabitError("");
     setDialogOpen(true);
   };
 
@@ -151,16 +167,23 @@ export default function HabitsPage() {
     setReminderTime(h.reminderTime || "");
     setStartDate(h.startDate);
     setEndDate(h.endDate || "");
+    setHabitError("");
     setDialogOpen(true);
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !name.trim()) return;
-    if (startDate && endDate && endDate < startDate) {
-      toast.error("End date cannot be earlier than start date.");
+    if (!user) return;
+    if (!name.trim()) {
+      setHabitError("Please enter a name for your habit.");
       return;
     }
+    if (startDate && endDate && endDate < startDate) {
+      setHabitError("End date cannot be earlier than start date.");
+      return;
+    }
+    setHabitError("");
+    setSavingHabit(true);
     try {
       await saveHabit(user.uid, {
         id: editing?.id,
@@ -183,10 +206,12 @@ export default function HabitsPage() {
       });
       await refreshHabits();
       setDialogOpen(false);
-      toast.success(editing ? "Habit updated" : "Habit created");
+      toast.success(editing ? "Habit updated" : "Habit created — you're off to a great start.");
     } catch (err) {
       console.error("Failed saving habit:", err);
-      toast.error("Could not save habit. Please try again.");
+      toast.error("Could not save habit. Your details are still here — please try again.");
+    } finally {
+      setSavingHabit(false);
     }
   };
 
@@ -261,7 +286,7 @@ export default function HabitsPage() {
             <span className="text-gradient">Habit Tracker</span>
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Track daily habits, run structured challenges, and build lasting streaks.
+            Build simple daily routines, join challenges, and keep your days in a row going.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -363,7 +388,7 @@ export default function HabitsPage() {
                 {challenges.filter((c) => c.status === "completed").length}
               </p>
               <p className="text-[11px] text-[var(--text-tertiary)] pt-1">
-                Separate from ordinary habit stats
+                Tracked separately from daily habits
               </p>
             </Card>
           </div>
@@ -477,12 +502,12 @@ export default function HabitsPage() {
         <EmptyState
           icon={Repeat}
           title={showArchived ? "No archived habits" : "No habits yet"}
-          description="Create custom habits with daily, selected weekday, weekly, or custom interval schedules."
+          description="Your daily habits will appear here. Start with one small thing you want to do consistently."
           action={
             !showArchived ? (
               <Button size="sm" onClick={openCreate}>
                 <Plus className="h-3.5 w-3.5" />
-                Create Your First Habit
+                Add Your First Habit
               </Button>
             ) : undefined
           }
@@ -524,12 +549,20 @@ export default function HabitsPage() {
                       </span>
                     </div>
                     <div className="flex items-center gap-0.5">
-                      <Button variant="ghost" size="icon-sm" onClick={() => openEdit(habit)}>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openEdit(habit)}
+                        aria-label={`Edit "${habit.name}"`}
+                        title="Edit habit"
+                      >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon-sm"
+                        aria-label={habit.archived ? `Restore "${habit.name}"` : `Archive "${habit.name}"`}
+                        title={habit.archived ? "Restore" : "Archive"}
                         onClick={async () => {
                           if (!user) return;
                           try {
@@ -552,6 +585,8 @@ export default function HabitsPage() {
                         variant="ghost"
                         size="icon-sm"
                         className="text-red-400/70 hover:text-red-400"
+                        aria-label={`Delete "${habit.name}"`}
+                        title="Delete habit"
                         onClick={async () => {
                           if (!user) return;
                           try {
@@ -579,7 +614,7 @@ export default function HabitsPage() {
                         {" · "}
                         {habit.endDate
                           ? `Ends ${formatDateWithPreference(habit.endDate, settings.dateFormat)}`
-                          : "No end date (indefinite)"}
+                          : "Ongoing"}
                       </span>
                       <span>
                         {monthLabel(Number(last14Days[0].slice(5, 7)) - 1)}{" "}
@@ -635,7 +670,7 @@ export default function HabitsPage() {
                   {/* 30-day rate */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[var(--text-secondary)]">30-day completion rate</span>
+                      <span className="text-[var(--text-secondary)]">Last 30 days completed</span>
                       <span className="font-mono font-semibold tabular-nums">
                         {stats.completionRate}% · {stats.totalCompletions} total
                       </span>
@@ -649,59 +684,49 @@ export default function HabitsPage() {
         </div>
       ))}
 
-      {/* Create/Edit Habit Dialog */}
+      {/* Create/Edit Habit Dialog — visual frequency & progressive disclosure */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Habit" : "New Habit"}</DialogTitle>
-            <DialogDescription>Configure frequency, target, reminders, and start date.</DialogDescription>
+            <DialogTitle>{editing ? "Edit Habit" : "What habit do you want to build?"}</DialogTitle>
+            <DialogDescription>
+              {editing
+                ? "Update how often you do it, reminders, or linked goal."
+                : "Start small with a routine you can keep going every week."}
+            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSave} className="space-y-3.5">
-            <div className="space-y-1.5">
-              <Label htmlFor="h-name">Habit Name</Label>
-              <Input id="h-name" value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="h-desc">Description</Label>
-              <Textarea id="h-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Frequency</Label>
-                <Select value={frequency} onValueChange={(v) => setFrequency(v as HabitFrequency)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="daily">Daily</SelectItem>
-                    <SelectItem value="weekdays">Selected Weekdays</SelectItem>
-                    <SelectItem value="weekly">Weekly</SelectItem>
-                    <SelectItem value="custom_interval">Custom Interval</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="h-rem">Reminder Time</Label>
-                <TimePicker
-                  id="h-rem"
-                  value={reminderTime}
-                  onChange={setReminderTime}
-                  timeFormat={settings.timeFormat ?? "12h"}
-                  timezone={settings.timezone}
-                  placeholder="Optional reminder"
-                  clearable
-                />
-              </div>
-            </div>
+          <form onSubmit={handleSave} className="space-y-4">
+            <FormField label="Habit name" htmlFor="h-name" required error={habitError}>
+              <Input
+                id="h-name"
+                placeholder="e.g. Read for 20 minutes"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (habitError) setHabitError("");
+                }}
+                aria-invalid={Boolean(habitError)}
+                required
+              />
+              {!editing && !name && (
+                <InlineExampleChips examples={HABIT_EXAMPLES} onSelect={setName} />
+              )}
+            </FormField>
+
+            <FormField label="How often?">
+              <FrequencySelector value={frequency} onChange={setFrequency} />
+            </FormField>
 
             {frequency === "weekdays" && (
-              <div className="space-y-1.5">
-                <Label>Select Days</Label>
+              <FormField label="Pick days">
                 <div className="flex flex-wrap gap-1.5">
                   {[0, 1, 2, 3, 4, 5, 6].map((dow) => (
                     <button
                       key={dow}
                       type="button"
                       onClick={() => toggleWeekday(dow)}
-                      className={`rounded-lg border px-2.5 py-1 text-xs cursor-pointer ${
+                      aria-pressed={weekdays.includes(dow)}
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                         weekdays.includes(dow)
                           ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]"
                           : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]"
@@ -711,53 +736,23 @@ export default function HabitsPage() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </FormField>
             )}
 
             {frequency === "weekly" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="h-wt">Times per week</Label>
+              <FormField label="Times per week" htmlFor="h-wt">
                 <Input id="h-wt" type="number" min="1" max="7" value={weeklyTarget} onChange={(e) => setWeeklyTarget(e.target.value)} />
-              </div>
+              </FormField>
             )}
 
             {frequency === "custom_interval" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="h-int">Every N days</Label>
+              <FormField label="Repeat every (days)" htmlFor="h-int">
                 <Input id="h-int" type="number" min="1" max="60" value={intervalDays} onChange={(e) => setIntervalDays(e.target.value)} />
-              </div>
+              </FormField>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Link Goal</Label>
-                <Select value={goalId} onValueChange={setGoalId}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {goals.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Category</Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="h-sd">Start Date</Label>
+              <FormField label="Start date" htmlFor="h-sd">
                 <DatePicker
                   id="h-sd"
                   value={startDate}
@@ -768,9 +763,8 @@ export default function HabitsPage() {
                   maxDate={endDate || undefined}
                   label="Habit start date"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="h-ed">End Date (optional)</Label>
+              </FormField>
+              <FormField label="End date" htmlFor="h-ed" optional>
                 <DatePicker
                   id="h-ed"
                   value={endDate}
@@ -780,43 +774,88 @@ export default function HabitsPage() {
                   weekStartDay={settings.weekStartDay}
                   minDate={startDate || undefined}
                   clearable
-                  placeholder="No end date"
+                  placeholder="Ongoing"
                   label="Habit end date"
                 />
-              </div>
+              </FormField>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="h-tpd">Daily Target</Label>
-                <Input id="h-tpd" type="number" min="1" value={targetPerDay} onChange={(e) => setTargetPerDay(e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="h-unit">Unit (optional)</Label>
-                <Input id="h-unit" value={unit} onChange={(e) => setUnit(e.target.value)} />
-              </div>
-            </div>
+            <FormDisclosure
+              label="Reminder & extra details"
+              summary={
+                reminderTime
+                  ? `Reminder set · more options`
+                  : "Optional — reminder, goal link, target & color"
+              }
+              defaultOpen={Boolean(editing)}
+            >
+              <FormField
+                label="Reminder time"
+                htmlFor="h-rem"
+                optional
+                hint="Leave blank if you don't want a reminder."
+              >
+                <TimePicker
+                  id="h-rem"
+                  value={reminderTime}
+                  onChange={setReminderTime}
+                  timeFormat={settings.timeFormat ?? "12h"}
+                  timezone={settings.timezone}
+                  placeholder="No reminder"
+                  clearable
+                />
+              </FormField>
 
-            <div className="space-y-1.5">
-              <Label>Color</Label>
-              <div className="flex gap-2">
-                {PALETTE_SWATCHES.map((sw) => (
-                  <button
-                    key={sw}
-                    type="button"
-                    onClick={() => setColor(sw)}
-                    className={`h-6 w-6 rounded-full cursor-pointer ${
-                      color === sw ? "ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-card)]" : ""
-                    }`}
-                    style={{ backgroundColor: sw }}
-                  />
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="Link to a goal" optional>
+                  <Select value={goalId} onValueChange={setGoalId}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      {goals.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Category" optional>
+                  <Select value={categoryId} onValueChange={setCategoryId}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
               </div>
-            </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="Goal per day" htmlFor="h-tpd">
+                  <Input id="h-tpd" type="number" min="1" value={targetPerDay} onChange={(e) => setTargetPerDay(e.target.value)} />
+                </FormField>
+                <FormField label="Unit" htmlFor="h-unit" optional>
+                  <Input id="h-unit" placeholder="e.g. pages, minutes" value={unit} onChange={(e) => setUnit(e.target.value)} />
+                </FormField>
+              </div>
+
+              <FormField label="Note" htmlFor="h-desc" optional>
+                <Textarea id="h-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+              </FormField>
+
+              <FormField label="Color">
+                <ColorSelector swatches={PALETTE_SWATCHES} value={color} onChange={setColor} />
+              </FormField>
+            </FormDisclosure>
 
             <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit">{editing ? "Save Habit" : "Create Habit"}</Button>
+              <Button type="button" variant="secondary" onClick={() => setDialogOpen(false)} disabled={savingHabit}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={savingHabit}>
+                {savingHabit ? "Saving..." : editing ? "Save changes" : "Create habit"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

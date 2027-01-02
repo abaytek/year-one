@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Target,
@@ -65,11 +66,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
+import {
+  ColorSelector,
+  FormDisclosure,
+  FormField,
+  InlineExampleChips,
+  PrioritySelector,
+} from "@/components/ui/form-kit";
 import { CelebrationBurst } from "@/components/ui/motion-primitives";
 import { toast } from "sonner";
 
+const GOAL_EXAMPLES = [
+  "Read 20 books this year",
+  "Save for a new laptop",
+  "Improve my fitness",
+  "Learn Spanish",
+];
+
 export default function GoalsPage() {
   const { user } = useAuth();
+  const router = useRouter();
   const { goals, milestones, categories, settings, todayKey, refreshGoals } = useData();
 
   const [tab, setTab] = React.useState<"active" | "paused" | "completed" | "archived" | "all">("active");
@@ -92,6 +108,10 @@ export default function GoalsPage() {
   const [priority, setPriority] = React.useState<PriorityLevel>("medium");
   const [status, setStatus] = React.useState<GoalStatus>("active");
   const [notes, setNotes] = React.useState("");
+  const [starterSteps, setStarterSteps] = React.useState<string[]>([]);
+  const [starterStepInput, setStarterStepInput] = React.useState("");
+  const [formError, setFormError] = React.useState("");
+  const [savingGoal, setSavingGoal] = React.useState(false);
 
   // Progress Dialog
   const [progressGoal, setProgressGoal] = React.useState<Goal | null>(null);
@@ -125,6 +145,9 @@ export default function GoalsPage() {
     setPriority("medium");
     setStatus("active");
     setNotes("");
+    setStarterSteps([]);
+    setStarterStepInput("");
+    setFormError("");
     setDialogOpen(true);
   };
 
@@ -144,18 +167,34 @@ export default function GoalsPage() {
     setPriority(g.priority);
     setStatus(g.status);
     setNotes(g.notes || "");
+    setStarterSteps([]);
+    setStarterStepInput("");
+    setFormError("");
     setDialogOpen(true);
+  };
+
+  const addStarterStep = () => {
+    const clean = starterStepInput.trim();
+    if (!clean) return;
+    setStarterSteps((prev) => [...prev, clean]);
+    setStarterStepInput("");
   };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !name.trim()) return;
-    if (startDate && deadline && deadline < startDate) {
-      toast.error("Deadline cannot be earlier than the start date.");
+    if (!user) return;
+    if (!name.trim()) {
+      setFormError("Please enter a name for your goal.");
       return;
     }
+    if (startDate && deadline && deadline < startDate) {
+      setFormError("Target date cannot be earlier than the start date.");
+      return;
+    }
+    setFormError("");
+    setSavingGoal(true);
     try {
-      await saveGoal(user.uid, {
+      const savedGoal = await saveGoal(user.uid, {
         id: editing?.id,
         createdAt: editing?.createdAt,
         history: editing?.history ?? [],
@@ -181,11 +220,36 @@ export default function GoalsPage() {
         status,
         notes,
       });
+      if (!editing && starterSteps.length > 0) {
+        const defaultDue = deadline || `${todayKey.slice(0, 4)}-12-31`;
+        await Promise.all(
+          starterSteps.map((stepTitle, idx) =>
+            saveMilestone(user.uid, {
+              goalId: savedGoal.id,
+              title: stepTitle,
+              dueDate: defaultDue,
+              completed: false,
+              sortOrder: idx,
+            })
+          )
+        );
+      }
       await refreshGoals();
       setDialogOpen(false);
-      toast.success(editing ? "Goal updated" : "Goal created");
+      if (editing) {
+        toast.success("Goal updated");
+      } else {
+        toast.success("Your goal is ready. Let's turn it into daily progress.", {
+          action: {
+            label: "Add a habit",
+            onClick: () => router.push("/habits"),
+          },
+        });
+      }
     } catch {
-      toast.error("Failed to save goal.");
+      toast.error("Could not save your goal. Your changes are still here — please try again.");
+    } finally {
+      setSavingGoal(false);
     }
   };
 
@@ -291,12 +355,12 @@ export default function GoalsPage() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight text-gradient">My Goals</h1>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Define measurable goals across any type with milestones and progress history.
+            Set the goals that matter to you and track them step by step.
           </p>
         </div>
         <Button size="sm" onClick={openCreate}>
           <Plus className="h-3.5 w-3.5" />
-          New Goal
+          Add Goal
         </Button>
       </div>
 
@@ -314,11 +378,11 @@ export default function GoalsPage() {
         <EmptyState
           icon={Target}
           title={`No ${tab === "all" ? "" : tab} goals yet`}
-          description="Create any kind of goal — numeric, percentage, binary, counter, financial, project-based, or custom."
+          description="Track a number, savings target, checklist of steps, or a simple yes/no goal."
           action={
             <Button size="sm" onClick={openCreate}>
               <Plus className="h-3.5 w-3.5" />
-              Create Goal
+              Add Your First Goal
             </Button>
           }
         />
@@ -367,13 +431,14 @@ export default function GoalsPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-0.5 shrink-0">
+                    <div className="flex flex-wrap items-center justify-end gap-0.5 shrink-0">
                       <Button
                         variant="ghost"
                         size="icon-sm"
                         disabled={idx === 0}
                         onClick={() => void handleMove(goal, -1)}
                         title="Move up"
+                        aria-label={`Move "${goal.name}" up`}
                       >
                         <ArrowUp className="h-3.5 w-3.5" />
                       </Button>
@@ -383,6 +448,7 @@ export default function GoalsPage() {
                         disabled={idx === filtered.length - 1}
                         onClick={() => void handleMove(goal, 1)}
                         title="Move down"
+                        aria-label={`Move "${goal.name}" down`}
                       >
                         <ArrowDown className="h-3.5 w-3.5" />
                       </Button>
@@ -391,6 +457,7 @@ export default function GoalsPage() {
                         size="icon-sm"
                         onClick={() => openEdit(goal)}
                         title="Edit"
+                        aria-label={`Edit "${goal.name}"`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
@@ -399,6 +466,7 @@ export default function GoalsPage() {
                         size="icon-sm"
                         onClick={() => void handleDuplicate(goal)}
                         title="Duplicate"
+                        aria-label={`Duplicate "${goal.name}"`}
                       >
                         <Copy className="h-3.5 w-3.5" />
                       </Button>
@@ -412,6 +480,7 @@ export default function GoalsPage() {
                           )
                         }
                         title={goal.status === "paused" ? "Resume" : "Pause"}
+                        aria-label={goal.status === "paused" ? `Resume "${goal.name}"` : `Pause "${goal.name}"`}
                       >
                         {goal.status === "paused" ? (
                           <Play className="h-3.5 w-3.5" />
@@ -429,6 +498,7 @@ export default function GoalsPage() {
                           )
                         }
                         title={goal.status === "archived" ? "Restore" : "Archive"}
+                        aria-label={goal.status === "archived" ? `Restore "${goal.name}"` : `Archive "${goal.name}"`}
                       >
                         <Archive className="h-3.5 w-3.5" />
                       </Button>
@@ -438,6 +508,7 @@ export default function GoalsPage() {
                         className="text-red-400/70 hover:text-red-400"
                         onClick={() => setDeleteTarget(goal)}
                         title="Delete"
+                        aria-label={`Delete "${goal.name}"`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -537,6 +608,7 @@ export default function GoalsPage() {
                                   await refreshGoals();
                                 }}
                                 className="text-[var(--text-tertiary)] hover:text-red-400 cursor-pointer"
+                                aria-label={`Delete step "${ms.title}"`}
                               >
                                 <Trash2 className="h-3 w-3" />
                               </button>
@@ -553,95 +625,54 @@ export default function GoalsPage() {
         </div>
       )}
 
-      {/* Goal Modal */}
+      {/* Goal Modal — progressive disclosure for effortless creation */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Goal" : "Create Goal"}</DialogTitle>
-            <DialogDescription>Configure your metric type, timeline, and optional category.</DialogDescription>
+            <DialogTitle>
+              {editing ? "Edit Goal" : "What would you like to achieve?"}
+            </DialogTitle>
+            <DialogDescription>
+              {editing
+                ? "Update your goal target, dates, or details."
+                : "Give your goal a name that reminds you what you're working towards."}
+            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSave} className="space-y-3.5">
-            <div className="space-y-1.5">
-              <Label htmlFor="g-name">Goal Name</Label>
-              <Input id="g-name" value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="g-desc">Description</Label>
-              <Textarea id="g-desc" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Goal Type</Label>
-                <Select value={type} onValueChange={(v) => setType(v as GoalType)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(GOAL_TYPE_META).map(([k, m]) => (
-                      <SelectItem key={k} value={k}>{m.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Category (optional)</Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            {type !== "boolean" && type !== "project" && (
-              <div className="grid grid-cols-3 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="g-start">Start</Label>
-                  <Input id="g-start" type="number" value={startValue} onChange={(e) => setStartValue(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="g-curr">Current</Label>
-                  <Input id="g-curr" type="number" value={currentValue} onChange={(e) => setCurrentValue(e.target.value)} />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="g-target">Target</Label>
-                  <Input id="g-target" type="number" value={targetValue} onChange={(e) => setTargetValue(e.target.value)} />
-                </div>
-              </div>
-            )}
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="g-unit">Unit</Label>
-                <Input id="g-unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="optional" />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Priority</Label>
-                <Select value={priority} onValueChange={(v) => setPriority(v as PriorityLevel)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Status</Label>
-                <Select value={status} onValueChange={(v) => setStatus(v as GoalStatus)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="paused">Paused</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                    <SelectItem value="archived">Archived</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
+          <form onSubmit={handleSave} className="space-y-4">
+            <FormField label="Goal title" htmlFor="g-name" required error={formError}>
+              <Input
+                id="g-name"
+                placeholder="e.g. Read 20 books this year"
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (formError) setFormError("");
+                }}
+                aria-invalid={Boolean(formError)}
+                required
+              />
+              {!editing && !name && (
+                <InlineExampleChips examples={GOAL_EXAMPLES} onSelect={setName} />
+              )}
+            </FormField>
+
+            <FormField
+              label="Why does this matter to you?"
+              htmlFor="g-desc"
+              optional
+              hint="Writing down your reason can help you stay focused when motivation is low."
+            >
+              <Textarea
+                id="g-desc"
+                rows={2}
+                placeholder="Optional note to remind yourself why you started..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </FormField>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="g-sd">Start Date</Label>
+              <FormField label="Start date" htmlFor="g-sd">
                 <DatePicker
                   id="g-sd"
                   value={startDate}
@@ -652,9 +683,8 @@ export default function GoalsPage() {
                   maxDate={deadline || undefined}
                   label="Goal start date"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="g-dl">Target Date</Label>
+              </FormField>
+              <FormField label="Target date" htmlFor="g-dl" optional>
                 <DatePicker
                   id="g-dl"
                   value={deadline}
@@ -663,33 +693,142 @@ export default function GoalsPage() {
                   dateFormat={settings.dateFormat}
                   weekStartDay={settings.weekStartDay}
                   minDate={startDate || undefined}
+                  clearable
+                  placeholder="No deadline"
                   label="Goal target date"
                 />
-              </div>
+              </FormField>
             </div>
-            <div className="space-y-1.5">
-              <Label>Accent Color</Label>
-              <div className="flex gap-2">
-                {PALETTE_SWATCHES.map((sw) => (
-                  <button
-                    key={sw}
-                    type="button"
-                    onClick={() => setColor(sw)}
-                    className={`h-6 w-6 rounded-full cursor-pointer transition-transform ${
-                      color === sw ? "ring-2 ring-white ring-offset-2 ring-offset-[var(--bg-card)] scale-110" : ""
-                    }`}
-                    style={{ backgroundColor: sw }}
+
+            {!editing && (
+              <FormDisclosure
+                label="Break it into smaller steps"
+                summary={
+                  starterSteps.length > 0
+                    ? `${starterSteps.length} step${starterSteps.length === 1 ? "" : "s"} added`
+                    : "Optional — add milestones now or later"
+                }
+              >
+                <p className="text-[11px] text-[var(--text-tertiary)]">
+                  Big goals feel easier when you break them into smaller steps.
+                </p>
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="e.g. Finish first chapter"
+                    value={starterStepInput}
+                    onChange={(e) => setStarterStepInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addStarterStep();
+                      }
+                    }}
                   />
-                ))}
+                  <Button type="button" variant="secondary" onClick={addStarterStep}>
+                    <Plus className="h-4 w-4" />
+                    Add
+                  </Button>
+                </div>
+                {starterSteps.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {starterSteps.map((s, idx) => (
+                      <li
+                        key={`${s}-${idx}`}
+                        className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-3 py-2 text-xs"
+                      >
+                        <span className="truncate">{s}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remove step ${s}`}
+                          onClick={() =>
+                            setStarterSteps((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="text-[var(--text-tertiary)] hover:text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </FormDisclosure>
+            )}
+
+            <FormDisclosure
+              label="Tracking style & look"
+              summary={`${GOAL_TYPE_META[type].label} · ${PRIORITY_META[priority].label} priority`}
+              defaultOpen={Boolean(editing)}
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="How to track">
+                  <Select value={type} onValueChange={(v) => setType(v as GoalType)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(GOAL_TYPE_META).map(([k, m]) => (
+                        <SelectItem key={k} value={k}>{m.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Category" optional>
+                  <Select value={categoryId} onValueChange={setCategoryId}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
               </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="g-notes">Notes</Label>
-              <Textarea id="g-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-            </div>
+              {type !== "boolean" && type !== "project" && (
+                <div className="grid grid-cols-3 gap-2.5">
+                  <FormField label="Start" htmlFor="g-start">
+                    <Input id="g-start" type="number" value={startValue} onChange={(e) => setStartValue(e.target.value)} />
+                  </FormField>
+                  <FormField label="Current" htmlFor="g-curr">
+                    <Input id="g-curr" type="number" value={currentValue} onChange={(e) => setCurrentValue(e.target.value)} />
+                  </FormField>
+                  <FormField label="Target" htmlFor="g-target">
+                    <Input id="g-target" type="number" value={targetValue} onChange={(e) => setTargetValue(e.target.value)} />
+                  </FormField>
+                </div>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="Unit" htmlFor="g-unit" optional>
+                  <Input id="g-unit" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. books, km" />
+                </FormField>
+                <FormField label="Status">
+                  <Select value={status} onValueChange={(v) => setStatus(v as GoalStatus)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="active">Active</SelectItem>
+                      <SelectItem value="paused">Paused</SelectItem>
+                      <SelectItem value="completed">Completed</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+              </div>
+              <FormField label="Priority">
+                <PrioritySelector value={priority} onChange={setPriority} />
+              </FormField>
+              <FormField label="Color">
+                <ColorSelector swatches={PALETTE_SWATCHES} value={color} onChange={setColor} />
+              </FormField>
+              <FormField label="Notes" htmlFor="g-notes" optional>
+                <Textarea id="g-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </FormField>
+            </FormDisclosure>
+
             <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit">{editing ? "Save Goal" : "Create Goal"}</Button>
+              <Button type="button" variant="secondary" onClick={() => setDialogOpen(false)} disabled={savingGoal}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={savingGoal}>
+                {savingGoal ? "Saving..." : editing ? "Save changes" : "Create my goal"}
+              </Button>
             </DialogFooter>
           </form>
         </DialogContent>

@@ -121,7 +121,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=`}
               <CardHeader className="space-y-1.5">
                 <CardTitle className="text-lg">Sign in to Year One</CardTitle>
                 <CardDescription>
-                  Access your private goals, daily tracker, habits, and analytics workspace.
+                  Sign in to see your goals, habits, and plan for today.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">

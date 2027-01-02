@@ -54,15 +54,15 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { toast } from "sonner";
 
 const PAGE_TITLES: Array<{ prefix: string; title: string }> = [
-  { prefix: "/dashboard", title: "Overview" },
+  { prefix: "/dashboard", title: "Dashboard" },
   { prefix: "/goals", title: "My Goals" },
   { prefix: "/tracker", title: "Daily Tracker" },
   { prefix: "/habits", title: "Habits" },
   { prefix: "/calendar", title: "Calendar" },
   { prefix: "/journal", title: "Journal" },
-  { prefix: "/analytics", title: "Analytics" },
+  { prefix: "/analytics", title: "Your Progress" },
   { prefix: "/achievements", title: "Achievements" },
-  { prefix: "/activity", title: "Activity" },
+  { prefix: "/activity", title: "Consistency" },
   { prefix: "/settings", title: "Settings" },
 ];
 

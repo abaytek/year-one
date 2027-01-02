@@ -225,12 +225,12 @@ export default function SettingsPage() {
             <span className="text-gradient">Settings</span>
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Personalize every aspect of your workspace, security, and data.
+            Adjust how Year One looks, notifies you, and keeps your account safe.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={handleExport}>
           <Download className="h-3.5 w-3.5" />
-          Export JSON
+          Download My Data
         </Button>
       </div>
 
@@ -256,7 +256,7 @@ export default function SettingsPage() {
                   <Input id="p-name" value={displayName} onChange={(e) => setNameDraft(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="p-tag">Dashboard Tagline</Label>
+                  <Label htmlFor="p-tag">Daily Note on Dashboard</Label>
                   <Input id="p-tag" value={tagline} onChange={(e) => setTaglineDraft(e.target.value)} />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -359,8 +359,8 @@ export default function SettingsPage() {
         <TabsContent value="personalize" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Custom Categories</CardTitle>
-              <CardDescription>Create and manage your own categories — nothing is hardcoded.</CardDescription>
+              <CardTitle>Your Categories</CardTitle>
+              <CardDescription>Group your goals, habits, and tasks however you like.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4 max-w-xl">
               <div className="flex gap-2">
@@ -401,6 +401,7 @@ export default function SettingsPage() {
                           await refreshMeta();
                           toast.success("Category removed");
                         }}
+                        aria-label={`Remove category ${c.name}`}
                         className="text-[var(--text-tertiary)] hover:text-red-400 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -414,13 +415,13 @@ export default function SettingsPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Custom Activity Types</CardTitle>
-              <CardDescription>Used for tagging and filtering analytics.</CardDescription>
+              <CardTitle>Task Labels</CardTitle>
+              <CardDescription>Organize your tasks and filter your progress.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3 max-w-xl">
               <div className="flex gap-2">
                 <Input
-                  placeholder="Add activity type..."
+                  placeholder="Add a label..."
                   value={newActType}
                   onChange={(e) => setNewActType(e.target.value)}
                 />
@@ -434,6 +435,7 @@ export default function SettingsPage() {
                     {t}
                     <button
                       type="button"
+                      aria-label={`Remove label ${t}`}
                       onClick={() =>
                         void updateSettings({
                           customActivityTypes: settings.customActivityTypes.filter((x) => x !== t),
@@ -453,8 +455,8 @@ export default function SettingsPage() {
         <TabsContent value="dashboard">
           <Card>
             <CardHeader>
-              <CardTitle>Customize Dashboard Widgets</CardTitle>
-              <CardDescription>Show, hide, and reorder sections on your Overview page.</CardDescription>
+              <CardTitle>Dashboard Layout</CardTitle>
+              <CardDescription>Show, hide, and reorder sections on your Dashboard.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2 max-w-lg">
               {sortedWidgets.map((w, idx) => (
@@ -468,6 +470,7 @@ export default function SettingsPage() {
                       variant="ghost"
                       size="icon-sm"
                       disabled={idx === 0}
+                      aria-label={`Move ${w.label} up`}
                       onClick={() => void handleMoveWidget(idx, -1)}
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
@@ -476,6 +479,7 @@ export default function SettingsPage() {
                       variant="ghost"
                       size="icon-sm"
                       disabled={idx === sortedWidgets.length - 1}
+                      aria-label={`Move ${w.label} down`}
                       onClick={() => void handleMoveWidget(idx, 1)}
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
@@ -587,7 +591,7 @@ export default function SettingsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete account permanently?</AlertDialogTitle>
             <AlertDialogDescription>
-              This cannot be undone. All your workspace subcollections and your login account will be permanently erased.
+              This cannot be undone. All of your goals, habits, tasks, notes, and your account will be permanently deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           {!isGoogleUser && (

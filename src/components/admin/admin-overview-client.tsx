@@ -60,7 +60,7 @@ interface OverviewResponse {
 
 export function AdminOverviewClient({
   title = "Admin Overview",
-  subtitle = "Real-time platform metrics powered directly by Supabase PostgreSQL.",
+  subtitle = "Live platform stats and recent user activity.",
 }: {
   title?: string;
   subtitle?: string;

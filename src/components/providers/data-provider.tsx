@@ -174,6 +174,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [activeYear, setActiveYear] = React.useState<number>(
     initialSettings?.activeYear ?? 2027
   );
+  const hydratedKeyRef = React.useRef<string | null>(null);
 
   const todayKey = React.useMemo(
     () => getTodayKey(settings.timezone),
@@ -210,6 +211,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setJournalEntries(cached.journalEntries);
         setTemplates(cached.templates);
         setNotifications(cached.notifications);
+        hydratedKeyRef.current = workspaceCacheKey(uid, activeYear);
         setLoadingData(false);
       });
     }
@@ -250,6 +252,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         setJournalEntries(j);
         setTemplates(tpls);
         setNotifications(ntfs);
+        hydratedKeyRef.current = workspaceCacheKey(uid, activeYear);
         setLoadingData(false);
 
         const baseSnap: WorkspaceCacheSnapshot = {
@@ -482,6 +485,55 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
+
+  // Keep user-scoped localStorage cache continuously in sync after ANY mutation
+  // (Calendar, Daily Tracker, Dashboard, Habits, Goals, Challenges, Journal, Settings)
+  // so deletes/edits never briefly reappear on reload or PWA reopen.
+  React.useEffect(() => {
+    if (!uid || loadingData) return;
+    const key = workspaceCacheKey(uid, activeYear);
+    if (hydratedKeyRef.current !== key) return;
+
+    const timer = window.setTimeout(() => {
+      writeWorkspaceCache(uid, activeYear, {
+        savedAt: Date.now(),
+        settings,
+        categories,
+        goals,
+        milestones,
+        activities,
+        dailyEntries,
+        habits,
+        habitLogs,
+        challengeTemplates,
+        challenges,
+        challengeLogs,
+        journalEntries,
+        templates,
+        notifications,
+      });
+    }, 250);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    uid,
+    activeYear,
+    loadingData,
+    settings,
+    categories,
+    goals,
+    milestones,
+    activities,
+    dailyEntries,
+    habits,
+    habitLogs,
+    challengeTemplates,
+    challenges,
+    challengeLogs,
+    journalEntries,
+    templates,
+    notifications,
+  ]);
 
   return (
     <DataContext.Provider

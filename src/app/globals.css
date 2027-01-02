@@ -87,6 +87,14 @@ html.light {
   border-color: var(--border-subtle);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+section[id] {
+  scroll-margin-top: 84px;
+}
+
 html,
 body {
   background-color: var(--bg-primary);

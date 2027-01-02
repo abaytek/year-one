@@ -82,17 +82,17 @@ export default function ActivityPage() {
       <div>
         <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2.5">
           <Flame className="h-6 w-6 text-[#8B5CF6]" />
-          <span className="text-gradient">Activity &amp; Consistency</span>
+          <span className="text-gradient">Consistency</span>
         </h1>
         <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-          Filter your annual heatmap by goal or habit, switch years, and protect rest days.
+          View your whole year at a glance and mark rest days so breaks never hurt your streak.
         </p>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Full-Year Activity Heatmap</CardTitle>
-          <CardDescription>Computed directly from your activities, habits, and scheduled rest days.</CardDescription>
+          <CardTitle>Your Year at a Glance</CardTitle>
+          <CardDescription>Every colored square reflects the tasks, habits, and rest days you recorded.</CardDescription>
         </CardHeader>
         <CardContent>
           <ActivityHeatmap
@@ -117,15 +117,15 @@ export default function ActivityPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <SlidersHorizontal className="h-4 w-4 text-[var(--accent)]" />
-              Scoring Thresholds
+              Daily Activity Levels
             </CardTitle>
-            <CardDescription>Configure how levels 0–4 are awarded each day.</CardDescription>
+            <CardDescription>Choose how much effort lights up each square on your calendar.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSave} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Mode</Label>
+                  <Label>How to count</Label>
                   <Select
                     value={scoring.mode}
                     onValueChange={(v) =>
@@ -134,9 +134,9 @@ export default function ActivityPage() {
                   >
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="percentage">Completion %</SelectItem>
-                      <SelectItem value="weighted_points">Weighted Points</SelectItem>
-                      <SelectItem value="activity_count">Activity Count</SelectItem>
+                      <SelectItem value="percentage">Percent Completed</SelectItem>
+                      <SelectItem value="weighted_points">Task Importance</SelectItem>
+                      <SelectItem value="activity_count">Number of Tasks</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

@@ -81,6 +81,11 @@ import {
 } from "@/components/ui/motion-primitives";
 import { DatePicker } from "@/components/ui/date-picker";
 import { TimePicker } from "@/components/ui/time-picker";
+import {
+  FormDisclosure,
+  FormField,
+  PrioritySelector,
+} from "@/components/ui/form-kit";
 import { TaskBoardCanvas } from "@/components/tracker/task-board-canvas";
 import { TrackerToolbar } from "@/components/tracker/tracker-toolbar";
 import {
@@ -572,9 +577,9 @@ export function DailyTrackerClient() {
       void runOptimisticBatch(
         () => removeActivityLocal(task.id),
         () => deleteActivity(user.uid, task.id),
-        "Could not delete activity. Changes reverted."
+        "Could not delete task. Changes reverted."
       ).then((ok) => {
-        if (ok) toast.success("Activity deleted");
+        if (ok) toast.success("Task deleted");
       });
     },
     [removeActivityLocal, runOptimisticBatch, user]
@@ -959,7 +964,7 @@ export function DailyTrackerClient() {
             )}
           </div>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Organize, drag, prioritize, and complete daily execution linked to your goals.
+            Plan your day, check off tasks, and drag them between columns as you go.
           </p>
         </div>
 
@@ -1011,7 +1016,7 @@ export function DailyTrackerClient() {
           </Button>
           <Button size="sm" onClick={() => openCreate()}>
             <Plus className="h-3.5 w-3.5" />
-            Add Activity
+            Add a Task
           </Button>
         </div>
       </div>
@@ -1371,86 +1376,93 @@ export function DailyTrackerClient() {
         </Card>
       )}
 
-      {/* Add/Edit Activity Dialog */}
+      {/* Add/Edit Task Dialog — fast primary fields + progressive disclosure */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit / Reschedule Activity" : "New Activity"}</DialogTitle>
-            <DialogDescription>Associate with any goal, category, or repeat schedule.</DialogDescription>
+            <DialogTitle>{editing ? "Edit / Reschedule Task" : "What needs to get done?"}</DialogTitle>
+            <DialogDescription>
+              {editing
+                ? "Update details, change priority, or move it to another day."
+                : "Add a quick task in seconds — open More details if you need them."}
+            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={(e) => void handleSave(e)} className="space-y-3.5">
-            <div className="space-y-1.5">
-              <Label htmlFor="at">Title</Label>
-              <Input id="at" value={title} onChange={(e) => setTitle(e.target.value)} required />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="ad">Description</Label>
-              <Textarea id="ad" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
-            </div>
+          <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+            <FormField label="Task title" htmlFor="at" required>
+              <Input
+                id="at"
+                placeholder="e.g. Finish project outline"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required
+              />
+            </FormField>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Goal</Label>
-                <Select value={goalId} onValueChange={setGoalId}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No goal</SelectItem>
-                    {goals.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Category</Label>
-                <Select value={categoryId} onValueChange={setCategoryId}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <FormField label="When?" htmlFor="adate">
+                <DatePicker
+                  id="adate"
+                  value={date}
+                  onChange={setDate}
+                  todayKey={todayKey}
+                  dateFormat={settings.dateFormat}
+                  weekStartDay={settings.weekStartDay}
+                  label="Task date"
+                />
+              </FormField>
+              <FormField label="Time" htmlFor="atime" optional>
+                <TimePicker
+                  id="atime"
+                  value={scheduledTime}
+                  onChange={setScheduledTime}
+                  timeFormat={settings.timeFormat ?? "12h"}
+                  timezone={settings.timezone}
+                  placeholder="Any time"
+                  clearable
+                />
+              </FormField>
             </div>
 
-            {/* Clean Schedule Section */}
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]/55 p-3.5 space-y-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-                Schedule
-              </p>
+            <FormField label="Priority">
+              <PrioritySelector value={priority} onChange={setPriority} />
+            </FormField>
+
+            <FormDisclosure
+              label="More details"
+              summary="Optional — description, goal, repeat, duration & notes"
+              defaultOpen={Boolean(editing)}
+            >
+              <FormField label="Description" htmlFor="ad" optional>
+                <Textarea id="ad" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+              </FormField>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="adate">Date</Label>
-                  <DatePicker
-                    id="adate"
-                    value={date}
-                    onChange={setDate}
-                    todayKey={todayKey}
-                    dateFormat={settings.dateFormat}
-                    weekStartDay={settings.weekStartDay}
-                    label="Activity date"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="atime">
-                    Start time{" "}
-                    <span className="text-[var(--text-tertiary)] font-normal">(optional)</span>
-                  </Label>
-                  <TimePicker
-                    id="atime"
-                    value={scheduledTime}
-                    onChange={setScheduledTime}
-                    timeFormat={settings.timeFormat ?? "12h"}
-                    timezone={settings.timezone}
-                    placeholder="No specific time"
-                    clearable
-                  />
-                </div>
+                <FormField label="Goal" optional>
+                  <Select value={goalId} onValueChange={setGoalId}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">No goal</SelectItem>
+                      {goals.map((g) => (
+                        <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Category" optional>
+                  <Select value={categoryId} onValueChange={setCategoryId}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">None</SelectItem>
+                      {categories.map((c) => (
+                        <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
               </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="adur">Duration (minutes)</Label>
+                <FormField label="Duration (minutes)" htmlFor="adur" optional>
                   <Input
                     id="adur"
                     type="number"
@@ -1458,71 +1470,63 @@ export function DailyTrackerClient() {
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(e.target.value)}
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Repeat</Label>
+                </FormField>
+                <FormField label="Repeat this task">
                   <Select value={repeat} onValueChange={(v) => setRepeat(v as RepeatFrequency)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">Does not repeat</SelectItem>
-                      <SelectItem value="daily">Daily</SelectItem>
+                      <SelectItem value="daily">Every day</SelectItem>
                       <SelectItem value="weekdays">Weekdays</SelectItem>
                       <SelectItem value="weekly">Weekly</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </FormField>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Priority</Label>
-                <Select value={priority} onValueChange={(v) => setPriority(v as PriorityLevel)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">Low</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                  </SelectContent>
-                </Select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label="Label" optional>
+                  <Select value={activityType} onValueChange={setActivityType}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Any</SelectItem>
+                      {settings.customActivityTypes.map((t) => (
+                        <SelectItem key={t} value={t}>{t}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Progress">
+                  <Select value={status} onValueChange={(v) => setStatus(v as ActivityStatus)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {STATUS_CYCLE.map((s) => (
+                        <SelectItem key={s} value={s}>{ACTIVITY_STATUS_META[s].label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormField>
               </div>
-              <div className="space-y-1.5">
-                <Label>Type</Label>
-                <Select value={activityType} onValueChange={setActivityType}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Any</SelectItem>
-                    {settings.customActivityTypes.map((t) => (
-                      <SelectItem key={t} value={t}>{t}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Status</Label>
-                <Select value={status} onValueChange={(v) => setStatus(v as ActivityStatus)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {STATUS_CYCLE.map((s) => (
-                      <SelectItem key={s} value={s}>{ACTIVITY_STATUS_META[s].label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="aw">Score Weight</Label>
+
+              <FormField
+                label="Importance weight"
+                htmlFor="aw"
+                optional
+                hint="Higher weight counts more on your year calendar."
+              >
                 <Input id="aw" type="number" step="0.5" min="0.5" value={weight} onChange={(e) => setWeight(e.target.value)} />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="anotes">Notes</Label>
-              <Textarea id="anotes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-            </div>
+              </FormField>
+
+              <FormField label="Notes" htmlFor="anotes" optional>
+                <Textarea id="anotes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </FormField>
+            </FormDisclosure>
+
             <DialogFooter>
-              <Button type="button" variant="secondary" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button type="submit">{editing ? "Save Changes" : "Schedule"}</Button>
+              <Button type="button" variant="secondary" onClick={() => setDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit">{editing ? "Save changes" : "Add task"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

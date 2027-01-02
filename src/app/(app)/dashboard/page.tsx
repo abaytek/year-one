@@ -15,25 +15,33 @@ import {
   Calendar,
   CheckCircle2,
   Trophy,
+  RotateCcw,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useData } from "@/components/providers/data-provider";
 import { ActivityHeatmap } from "@/components/heatmap/activity-heatmap";
+import { ChallengeIcon } from "@/components/challenges/challenge-icon";
 import { calculateGoalProgress } from "@/lib/services/goals.service";
 import {
   computeStreaksWithRestDays,
   isScheduledRestDay,
   saveActivity,
 } from "@/lib/services/daily.service";
+import { computeChallengeStats } from "@/lib/services/challenges.service";
 import { isHabitDueOnDate, toggleHabitLog } from "@/lib/services/habits.service";
 import { buildDailyTrendSeries } from "@/lib/services/analytics.service";
+import { trackEvent } from "@/lib/analytics/events";
 import {
+  addDaysToKey,
   formatDateWithPreference,
   formatShortDate,
   formatTimeDisplay,
   getAllDatesInYear,
   getGreeting,
   getYearStats,
+  parseDateKey,
 } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -63,6 +71,8 @@ export default function DashboardPage() {
     dailyEntries,
     habits,
     habitLogs,
+    challenges,
+    challengeLogs,
     todayKey,
     activeYear,
     setActiveYear,
@@ -70,6 +80,31 @@ export default function DashboardPage() {
     upsertActivityLocal,
     upsertHabitLogLocal,
   } = useData();
+
+  const [recoveryDismissed, setRecoveryDismissed] = React.useState(false);
+  const [checklistDismissed, setChecklistDismissed] = React.useState(true);
+
+  React.useEffect(() => {
+    window.queueMicrotask(() => {
+      try {
+        setChecklistDismissed(
+          window.localStorage.getItem("yo_user_checklist_dismissed") === "1"
+        );
+      } catch {
+        setChecklistDismissed(false);
+      }
+    });
+  }, []);
+
+  const dismissChecklist = () => {
+    setChecklistDismissed(true);
+    try {
+      window.localStorage.setItem("yo_user_checklist_dismissed", "1");
+    } catch {
+      // Ignore storage errors
+    }
+    trackEvent("checklist_dismissed");
+  };
 
   const yearStats = React.useMemo(() => getYearStats(todayKey), [todayKey]);
   const greeting = React.useMemo(() => getGreeting(settings.timezone), [settings.timezone]);
@@ -87,14 +122,66 @@ export default function DashboardPage() {
     );
   }, [goals, milestones]);
 
-  const todayActivities = React.useMemo(
-    () => activities.filter((a) => a.date === todayKey),
-    [activities, todayKey]
-  );
+  const todayActivities = React.useMemo(() => {
+    const rank = { high: 0, medium: 1, low: 2 } as const;
+    return activities
+      .filter((a) => a.date === todayKey)
+      .sort((a, b) => {
+        if (a.status === "completed" && b.status !== "completed") return 1;
+        if (a.status !== "completed" && b.status === "completed") return -1;
+        return rank[a.priority] - rank[b.priority];
+      });
+  }, [activities, todayKey]);
   const todayCompleted = todayActivities.filter((a) => a.status === "completed").length;
   const todayPct = todayActivities.length
     ? Math.round((todayCompleted / todayActivities.length) * 100)
     : 0;
+
+  const activeChallenges = React.useMemo(
+    () => challenges.filter((c) => c.status === "active"),
+    [challenges]
+  );
+
+  // Supportive comeback detector: only triggers when user has REAL prior activity
+  // AND missed 2+ non-rest days before today.
+  const daysSinceLastActive = React.useMemo(() => {
+    const pastDates: string[] = [];
+    for (const a of activities) {
+      if (a.status === "completed" && a.date < todayKey) pastDates.push(a.date);
+    }
+    for (const l of habitLogs) {
+      if (l.completed && l.date < todayKey) pastDates.push(l.date);
+    }
+    const doneToday =
+      todayCompleted > 0 ||
+      habitLogs.some((l) => l.date === todayKey && l.completed);
+    if (doneToday || pastDates.length === 0) return 0;
+
+    pastDates.sort();
+    const lastKey = pastDates[pastDates.length - 1];
+    const entryMap = new Map(dailyEntries.map((e) => [e.date, e]));
+    let missed = 0;
+    let cursor = addDaysToKey(todayKey, -1);
+    let safety = 0;
+    while (cursor > lastKey && safety < 60) {
+      const rest = isScheduledRestDay(
+        cursor,
+        settings.restDays,
+        settings.restWeekdays,
+        entryMap.get(cursor)?.isRestDay
+      );
+      if (!rest) missed += 1;
+      cursor = addDaysToKey(cursor, -1);
+      safety += 1;
+    }
+    if (missed === 0) {
+      const rawDiff = Math.floor(
+        (parseDateKey(todayKey).getTime() - parseDateKey(lastKey).getTime()) / 86_400_000
+      );
+      return rawDiff > 2 ? rawDiff - 1 : 0;
+    }
+    return missed;
+  }, [activities, habitLogs, dailyEntries, settings.restDays, settings.restWeekdays, todayKey, todayCompleted]);
 
   const totalCompletedAllTime = React.useMemo(
     () =>
@@ -102,6 +189,19 @@ export default function DashboardPage() {
       habitLogs.filter((l) => l.completed).length,
     [activities, habitLogs]
   );
+
+  const checklistSteps = React.useMemo(
+    () => [
+      { id: "goal", label: "Create your first goal", done: goals.length > 0, href: "/goals" },
+      { id: "habit", label: "Add your first habit", done: habits.length > 0, href: "/habits" },
+      { id: "task", label: "Plan a task for today", done: todayActivities.length > 0, href: `/tracker?date=${todayKey}` },
+      { id: "challenge", label: "Explore a challenge", done: challenges.length > 0, href: "/habits" },
+      { id: "progress", label: "Check your progress", done: totalCompletedAllTime > 0, href: "/analytics" },
+    ],
+    [goals.length, habits.length, todayActivities.length, challenges.length, todayKey, totalCompletedAllTime]
+  );
+  const checklistDoneCount = checklistSteps.filter((s) => s.done).length;
+  const showChecklist = !loadingData && !checklistDismissed && checklistDoneCount < checklistSteps.length;
 
   const streakStats = React.useMemo(() => {
     const activeDates = new Set<string>();
@@ -168,13 +268,27 @@ export default function DashboardPage() {
   const handleToggleActivity = async (activity: (typeof activities)[number]) => {
     if (!user) return;
     try {
-      const nextStatus = activity.status === "completed" ? "not_started" : "completed";
+      const prevStatus = activity.status;
+      const nextStatus = prevStatus === "completed" ? "not_started" : "completed";
       const updated = await saveActivity(user.uid, { ...activity, status: nextStatus });
       upsertActivityLocal(updated);
-      toast.success(nextStatus === "completed" ? "Completed" : "Marked incomplete");
+      if (nextStatus === "completed") {
+        trackEvent("task_completed", { source: "dashboard" });
+      }
+      toast.success(nextStatus === "completed" ? "Task completed" : "Marked to do", {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void saveActivity(user.uid, { ...updated, status: prevStatus }).then(
+              (reverted) => upsertActivityLocal(reverted),
+              () => {}
+            );
+          },
+        },
+      });
     } catch (err) {
       console.error("Failed toggling activity:", err);
-      toast.error("Could not update activity.");
+      toast.error("Could not update task.");
     }
   };
 
@@ -192,6 +306,10 @@ export default function DashboardPage() {
         existing?.createdAt
       );
       upsertHabitLogLocal(log);
+      if (nextDone) {
+        trackEvent("habit_completed", { source: "dashboard" });
+        toast.success("Habit completed");
+      }
     } catch (err) {
       console.error("Failed toggling habit:", err);
       toast.error("Could not update habit.");
@@ -233,6 +351,93 @@ export default function DashboardPage() {
           </Link>
         </Button>
       </div>
+
+      {/* Supportive Recovery Banner (only after real 2+ missed days) */}
+      {!loadingData && !recoveryDismissed && daysSinceLastActive >= 2 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/35 bg-[var(--accent-soft)]/55 px-4 py-3.5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+              <RotateCcw className="h-4 w-4" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                Welcome back. Let&apos;s take one small step today.
+              </p>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                You haven&apos;t lost your progress. One finished habit or task is a great way to restart.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 pl-12 sm:pl-0">
+            <Button
+              asChild
+              size="sm"
+              onClick={() => trackEvent("recovery_banner_action")}
+            >
+              <Link href={`/tracker?date=${todayKey}`}>Start with one task</Link>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Dismiss welcome back message"
+              onClick={() => setRecoveryDismissed(true)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Optional Getting-Started Checklist */}
+      {showChecklist && hasAnyData && (
+        <Card className="border-[var(--accent)]/25">
+          <CardHeader className="pb-2 flex flex-row items-start justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                Quick Setup ({checklistDoneCount}/{checklistSteps.length})
+              </CardTitle>
+              <CardDescription>
+                Optional steps to get the most out of your first week.
+              </CardDescription>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Dismiss quick setup checklist"
+              onClick={dismissChecklist}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            {checklistSteps.map((step) => (
+              <Link
+                key={step.id}
+                href={step.href}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs transition-colors ${
+                  step.done
+                    ? "border-[var(--success)]/35 bg-[var(--success-soft)] text-[var(--success)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-secondary)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                <span
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                    step.done
+                      ? "border-[var(--success)] bg-[var(--success)] text-white"
+                      : "border-[var(--border-strong)]"
+                  }`}
+                >
+                  {step.done && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
+                </span>
+                <span className={`truncate font-medium ${step.done ? "line-through opacity-80" : ""}`}>
+                  {step.label}
+                </span>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* 4 Overview Gradient Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -276,7 +481,7 @@ export default function DashboardPage() {
         <Card className="card-gradient-success hover:-translate-y-0.5 transition-transform duration-200">
           <CardContent className="p-5 space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-[var(--text-secondary)]">Completed Actions</p>
+              <p className="text-xs text-[var(--text-secondary)]">Tasks &amp; Habits Done</p>
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#629543]/20 text-[#88be66]">
                 <CheckCircle2 className="h-4 w-4" />
               </div>
@@ -293,7 +498,7 @@ export default function DashboardPage() {
         <Card className="card-gradient-brand hover:-translate-y-0.5 transition-transform duration-200">
           <CardContent className="p-5 space-y-2">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-[var(--text-secondary)]">Current Streak</p>
+              <p className="text-xs text-[var(--text-secondary)]">Days in a Row</p>
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#8B5CF6]/18 text-[#a78bfa]">
                 <Flame className="h-4 w-4" />
               </div>
@@ -302,7 +507,7 @@ export default function DashboardPage() {
               <AnimatedNumber value={streakStats.currentStreak} suffix="d" />
             </p>
             <p className="text-[11px] text-[var(--text-tertiary)] font-mono tabular-nums">
-              Best: {streakStats.longestStreak}d
+              Best: {streakStats.longestStreak} days
             </p>
           </CardContent>
         </Card>
@@ -358,10 +563,10 @@ export default function DashboardPage() {
                   {todayActivities.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-secondary)] py-8 px-4 text-center space-y-2">
                       <p className="text-xs text-[var(--text-secondary)]">
-                        Nothing scheduled for today yet.
+                        Nothing planned for today yet.
                       </p>
                       <Button asChild variant="outline" size="sm">
-                        <Link href={`/tracker?date=${todayKey}`}>Add an activity</Link>
+                        <Link href={`/tracker?date=${todayKey}`}>Add a task</Link>
                       </Button>
                     </div>
                   ) : (
@@ -415,14 +620,14 @@ export default function DashboardPage() {
               >
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
-                    <CardTitle className="text-base">Weekly Overview</CardTitle>
+                    <CardTitle className="text-base">Last 7 Days</CardTitle>
                     <CardDescription className="tabular-nums">
-                      {weeklyConsistency}% weekly consistency across the last 7 days.
+                      Active on {Math.round((weeklyConsistency / 100) * 7)} of the last 7 days ({weeklyConsistency}%).
                     </CardDescription>
                   </div>
                   <Button asChild variant="ghost" size="sm">
                     <Link href="/analytics">
-                      Analytics <ArrowUpRight className="h-3.5 w-3.5" />
+                      Your Progress <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </Button>
                 </CardHeader>
@@ -515,9 +720,9 @@ export default function DashboardPage() {
               <Card className="gradient-border">
                 <CardHeader className="flex flex-row items-center justify-between">
                   <div>
-                    <CardTitle className="text-base">Contribution Heatmap</CardTitle>
+                    <CardTitle className="text-base">Your Year at a Glance</CardTitle>
                     <CardDescription>
-                      Your {activeYear} daily momentum at a glance.
+                      Every colored square marks a day you showed up in {activeYear}.
                     </CardDescription>
                   </div>
                   <Button asChild variant="ghost" size="sm">
@@ -587,6 +792,56 @@ export default function DashboardPage() {
                         </span>
                         <span className="truncate font-medium">{h.name}</span>
                       </button>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Active Challenges Summary */}
+          {activeChallenges.length > 0 && (
+            <div style={{ order: Math.max(widgetOrder("habits") - 1, 1) }}>
+              <Card>
+                <CardHeader className="pb-2 flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2 text-sm">
+                      <Trophy className="h-4 w-4 text-[var(--accent)]" />
+                      Active Challenges
+                    </CardTitle>
+                    <CardDescription>Keep today&apos;s challenge steps moving.</CardDescription>
+                  </div>
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href="/habits">Open</Link>
+                  </Button>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {activeChallenges.slice(0, 4).map((ch) => {
+                    const st = computeChallengeStats(ch, challengeLogs, todayKey);
+                    return (
+                      <Link
+                        key={ch.id}
+                        href="/habits"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-3 hover:border-[var(--accent)]/60 transition-colors"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                            style={{ backgroundColor: `${ch.color}22`, color: ch.color }}
+                          >
+                            <ChallengeIcon name={ch.icon} className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold truncate">{ch.name}</p>
+                            <p className="text-[11px] font-mono text-[var(--text-tertiary)]">
+                              Day {st.currentDayNumber}/{ch.durationDays} · {st.currentStreak} days in a row
+                            </p>
+                          </div>
+                        </div>
+                        <span className="font-mono text-xs font-semibold text-[var(--accent)] shrink-0">
+                          {st.overallProgressPercent}%
+                        </span>
+                      </Link>
                     );
                   })}
                 </CardContent>

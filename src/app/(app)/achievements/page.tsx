@@ -108,10 +108,10 @@ export default function AchievementsPage() {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight flex items-center gap-2.5">
             <Trophy className="h-6 w-6 text-amber-400" />
-            <span className="text-gradient">Achievements &amp; Sharing</span>
+            <span className="text-gradient">Achievements</span>
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Unlock verified badges, export high-resolution cards &amp; certificates, and manage your public consistency profile.
+            Celebrate your milestones, save shareable cards, and control your public profile.
           </p>
         </div>
 
@@ -163,7 +163,7 @@ export default function AchievementsPage() {
         <Card>
           <CardContent className="p-4">
             <p className="text-[11px] uppercase tracking-wider text-[var(--text-tertiary)]">
-              Best Active Streak
+              Longest Days in a Row
             </p>
             <p className="text-2xl font-mono font-semibold tabular-nums mt-1 flex items-center gap-2">
               {metrics.longestActiveStreak}d

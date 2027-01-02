@@ -9,12 +9,12 @@ export const SETTINGS_DOC_ID = "default";
 
 export const DEFAULT_WIDGETS: DashboardWidgetConfig[] = [
   { id: "goals", label: "Active Goals", enabled: true, order: 1 },
-  { id: "today_activities", label: "Today's Activities", enabled: true, order: 2 },
-  { id: "heatmap", label: "Consistency Heatmap", enabled: true, order: 3 },
-  { id: "weekly_performance", label: "Weekly Performance", enabled: true, order: 4 },
-  { id: "habits", label: "Daily Habits", enabled: true, order: 5 },
-  { id: "achievements", label: "Recent Achievements", enabled: true, order: 6 },
-  { id: "milestones", label: "Upcoming Milestones", enabled: true, order: 7 },
+  { id: "today_activities", label: "Today's Tasks", enabled: true, order: 2 },
+  { id: "heatmap", label: "Your Year at a Glance", enabled: true, order: 3 },
+  { id: "weekly_performance", label: "Last 7 Days", enabled: true, order: 4 },
+  { id: "habits", label: "Today's Habits", enabled: true, order: 5 },
+  { id: "achievements", label: "Recent Wins", enabled: true, order: 6 },
+  { id: "milestones", label: "Upcoming Steps", enabled: true, order: 7 },
 ];
 
 export const DEFAULT_ACTIVITY_TYPES: string[] = [
@@ -81,38 +81,38 @@ export const GOAL_TYPE_META: Record<
   { label: string; description: string; defaultUnit: string }
 > = {
   numeric: {
-    label: "Numeric",
-    description: "Track progress toward a specific number.",
+    label: "Number Target",
+    description: "Count up toward a clear number.",
     defaultUnit: "units",
   },
   percentage: {
     label: "Percentage",
-    description: "Measure completion from 0% to 100%.",
+    description: "Track from 0% to 100% done.",
     defaultUnit: "%",
   },
   boolean: {
-    label: "Binary",
-    description: "Simple done or not yet completed.",
+    label: "Yes / No",
+    description: "Simple done or not done yet.",
     defaultUnit: "",
   },
   counter: {
-    label: "Counter",
-    description: "Increment counts as you complete repetitions.",
+    label: "Count",
+    description: "Add 1 each time you make progress.",
     defaultUnit: "times",
   },
   financial: {
-    label: "Financial",
-    description: "Track savings, revenue, debt, or budget targets.",
+    label: "Money / Savings",
+    description: "Track savings, income, or spending goals.",
     defaultUnit: "USD",
   },
   project: {
-    label: "Project-based",
-    description: "Driven automatically by completed milestones.",
-    defaultUnit: "milestones",
+    label: "Checklist",
+    description: "Moves forward as you finish steps.",
+    defaultUnit: "steps",
   },
   custom: {
     label: "Custom",
-    description: "Define your own start, target, and unit.",
+    description: "Pick your own start, goal, and unit.",
     defaultUnit: "",
   },
 };
@@ -127,18 +127,18 @@ export const PRIORITY_META: Record<
 };
 
 export const ACTIVITY_STATUS_META = {
-  not_started: { label: "Not started", color: "#71717A" },
-  in_progress: { label: "In progress", color: "#F59E0B" },
-  completed: { label: "Completed", color: "#35B879" },
+  not_started: { label: "To Do", color: "#71717A" },
+  in_progress: { label: "In Progress", color: "#F59E0B" },
+  completed: { label: "Done", color: "#35B879" },
   skipped: { label: "Skipped", color: "#52525B" },
 } as const;
 
 export const HEATMAP_LABELS: Record<0 | 1 | 2 | 3 | 4, string> = {
   0: "No activity",
-  1: "Low activity",
-  2: "Moderate activity",
-  3: "High activity",
-  4: "Excellent activity",
+  1: "Light day",
+  2: "Steady day",
+  3: "Strong day",
+  4: "Best day",
 };
 
 export const PALETTE_SWATCHES = [

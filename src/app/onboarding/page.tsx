@@ -59,12 +59,12 @@ const TRACKING_METHODS: Array<{
   icon: React.ElementType;
   goalType: GoalType;
 }> = [
-  { id: "daily_activities", label: "Daily Activities", desc: "Action items scheduled each day", icon: CheckSquare, goalType: "numeric" },
-  { id: "habits", label: "Habits", desc: "Recurring routines with streaks", icon: Repeat, goalType: "counter" },
-  { id: "milestones", label: "Milestones", desc: "Key checkpoints along the way", icon: Flag, goalType: "project" },
-  { id: "numeric", label: "Numeric Progress", desc: "Count toward a target number", icon: Hash, goalType: "numeric" },
-  { id: "project", label: "Project Progress", desc: "Measured by deliverables", icon: FolderKanban, goalType: "project" },
-  { id: "custom", label: "Custom Tracking", desc: "Your own metric and unit", icon: SlidersHorizontal, goalType: "custom" },
+  { id: "daily_activities", label: "Daily Tasks", desc: "Simple check-offs each day", icon: CheckSquare, goalType: "numeric" },
+  { id: "habits", label: "Repeating Habits", desc: "Build days in a row", icon: Repeat, goalType: "counter" },
+  { id: "milestones", label: "Step-by-Step", desc: "Finish one step at a time", icon: Flag, goalType: "project" },
+  { id: "numeric", label: "Count to a Number", desc: "Like 20 books or $1,000", icon: Hash, goalType: "numeric" },
+  { id: "project", label: "Big Project", desc: "Track finished parts", icon: FolderKanban, goalType: "project" },
+  { id: "custom", label: "My Own Way", desc: "Pick any unit you like", icon: SlidersHorizontal, goalType: "custom" },
 ];
 
 export default function OnboardingPage() {
@@ -266,12 +266,11 @@ export default function OnboardingPage() {
                     </div>
                     <div className="space-y-1.5">
                       <h1 className="text-2xl font-semibold tracking-tight">
-                        What would you like to accomplish?
+                        Let&apos;s make your goals happen.
                       </h1>
                       <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                        Year One adapts to any ambition — career projects, creative work,
-                        personal growth, learning, health, or anything you define. You are never
-                        locked into predefined categories.
+                        Tell us what matters to you right now — health, learning, work, savings,
+                        or a personal habit. You can change anything later.
                       </p>
                     </div>
                     <div className="space-y-1.5">
@@ -303,7 +302,7 @@ export default function OnboardingPage() {
                         <Label htmlFor="onb-gname">Goal name</Label>
                         <Input
                           id="onb-gname"
-                          placeholder="Give your goal a clear, measurable title"
+                          placeholder="e.g. Read 20 minutes every day"
                           value={goalName}
                           onChange={(e) => setGoalName(e.target.value)}
                         />
@@ -399,14 +398,14 @@ export default function OnboardingPage() {
                 {step === 4 && (
                   <>
                     <div className="space-y-1">
-                      <h2 className="text-xl font-semibold">Add optional starting activities</h2>
+                      <h2 className="text-xl font-semibold">Add a few tasks for today</h2>
                       <p className="text-xs text-[var(--text-secondary)]">
-                        Schedule a few concrete actions for today, or skip for now.
+                        Optional — add one or two easy wins, or skip this step.
                       </p>
                     </div>
                     <div className="flex gap-2">
                       <Input
-                        placeholder="Add an activity for today..."
+                        placeholder="e.g. Drink a glass of water..."
                         value={activityInput}
                         onChange={(e) => setActivityInput(e.target.value)}
                         onKeyDown={(e) => {
@@ -438,6 +437,7 @@ export default function OnboardingPage() {
                               onClick={() =>
                                 setActivitiesDraft((prev) => prev.filter((_, idx) => idx !== i))
                               }
+                              aria-label={`Remove ${item}`}
                               className="text-[var(--text-tertiary)] hover:text-red-400 cursor-pointer"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -506,14 +506,14 @@ export default function OnboardingPage() {
                       <CheckCircle2 className="h-6 w-6" />
                     </div>
                     <div className="space-y-1.5">
-                      <h2 className="text-2xl font-semibold">Ready to launch</h2>
-                      <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
-                        We&apos;ll generate your private dashboard with{" "}
+                      <h2 className="text-2xl font-semibold">You&apos;re ready!</h2>
+                      <p className="text-sm text-[var(--text-secondary)] max-w-md mx-auto leading-relaxed">
+                        Your dashboard is set up with{" "}
                         {goalName.trim() ? `your goal "${goalName.trim()}"` : "a clean slate"}
                         {activitiesDraft.length > 0
-                          ? ` and ${activitiesDraft.length} scheduled activit${activitiesDraft.length === 1 ? "y" : "ies"}`
+                          ? ` and ${activitiesDraft.length} task${activitiesDraft.length === 1 ? "" : "s"} for today`
                           : ""}
-                        . Everything can be adjusted anytime in Settings.
+                        . You can edit everything anytime.
                       </p>
                     </div>
                   </div>
@@ -572,7 +572,7 @@ export default function OnboardingPage() {
                     onClick={handleFinish}
                     disabled={submitting}
                   >
-                    {submitting ? "Generating..." : "Open Dashboard"}
+                    {submitting ? "Setting up..." : "Go to My Dashboard"}
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Button>
                 )}
